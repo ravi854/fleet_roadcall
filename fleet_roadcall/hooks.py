@@ -35,7 +35,8 @@ app_license = "mit"
 
 # include js, css files in header of desk.html
 # app_include_css = "/assets/fleet_roadcall/css/fleet_roadcall.css"
-# app_include_js = ["/assets/fleet_roadcall/js/hd_ticket_roadcall.js"]
+# app_include_js = ["/assets/fleet_roadcall/js/hd_ticket_roadcall.js", "/assets/fleet_roadcall/js/hd_ticket_desk_vehicle.js"]
+web_include_js = ["/assets/fleet_roadcall/js/helpdesk_portal_autofill.js"]
 
 fixtures = [
     {"dt": "Custom Field", "filters": [["dt", "in", ["HD Ticket", "Vehicle Unit", "Employee"]]]},
@@ -55,7 +56,17 @@ scheduler_events = {
 }
 
 doc_events = {
+    "Customer": {
+        "after_insert": "fleet_roadcall.customer_sync.sync_erp_customer_to_hd",
+        "on_update": "fleet_roadcall.customer_sync.sync_erp_customer_to_hd"
+    },
+    "HD Customer": {
+        "after_insert": "fleet_roadcall.customer_sync.sync_hd_customer_to_erp",
+        "on_update": "fleet_roadcall.customer_sync.sync_hd_customer_to_erp"
+    },
     "HD Ticket": {
+        "before_insert": "fleet_roadcall.dispatch.prevent_duplicate_open_vehicle_ticket",
+        "validate": "fleet_roadcall.dispatch.populate_ticket_caller_from_vehicle",
         "after_insert": "fleet_roadcall.dispatch.auto_link_or_register_ticket_vehicle"
     },
     "Fleet Fuel Log": {
@@ -65,4 +76,12 @@ doc_events = {
     "Fleet Trip": {
         "validate": "fleet_roadcall.fuel_and_profitability.calculate_trip_profitability"
     }
+}
+
+standard_queries = {
+    "Vehicle Unit": "fleet_roadcall.dispatch.vehicle_unit_link_query"
+}
+
+doctype_js = {
+    "HD Ticket": "public/js/hd_ticket_roadcall.js"
 }

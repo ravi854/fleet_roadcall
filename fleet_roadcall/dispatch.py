@@ -147,7 +147,7 @@ def quick_register_walkin_caller_vehicle(caller_name, caller_mobile, reg_no, mak
             "make": make,
             "model": model,
             "ownership_type": "Customer",
-            "customer": cust_id,
+            "customer": (cust_id if frappe.db.exists("HD Customer", cust_id) else None),
             "contract_type": "Ad-Hoc / Spot Rate",
         }).insert(ignore_permissions=True)
         veh_id = veh.name
@@ -155,7 +155,7 @@ def quick_register_walkin_caller_vehicle(caller_name, caller_mobile, reg_no, mak
     # 3. Link back onto HD Ticket if provided
     if ticket_name and frappe.db.exists("HD Ticket", ticket_name):
         frappe.db.set_value("HD Ticket", ticket_name, {
-            "customer": cust_id,
+            "customer": (cust_id if frappe.db.exists("HD Customer", cust_id) else None),
             "vehicle_unit": veh_id,
             "caller_name": caller_name,
             "caller_mobile": caller_mobile,
@@ -165,7 +165,7 @@ def quick_register_walkin_caller_vehicle(caller_name, caller_mobile, reg_no, mak
         }, update_modified=False)
 
     frappe.db.commit()
-    return {"customer": cust_id, "vehicle_unit": veh_id}
+    return {"customer": (cust_id if frappe.db.exists("HD Customer", cust_id) else None), "vehicle_unit": veh_id}
 
 def auto_link_or_register_ticket_vehicle(doc, method=None):
     """Automatically creates & links Customer + Vehicle Unit when an unlisted vehicle is entered on HD Ticket."""
@@ -189,3 +189,160 @@ def auto_link_or_register_ticket_vehicle(doc, method=None):
     doc.customer = res["customer"]
     doc.vehicle_unit = res["vehicle_unit"]
     doc.contract_type = "Ad-Hoc / Spot Rate"
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def vehicle_unit_link_query(doctype, txt, searchfield, start, page_len, filters):
+    """Returns Vehicle Unit matches with Registration No, VIN, Driver Name & Make/Model for Desk & Helpdesk dropdowns."""
+    like_txt = f"%{txt}%"
+    return frappe.db.sql("""
+        SELECT
+            v.name,
+            CONCAT_WS(' | ',
+                NULLIF(v.registration_number, ''),
+                IF(COALESCE(v.vin_number, '') != '', CONCAT('VIN: ', v.vin_number), NULL),
+                IF(COALESCE(v.external_driver_name, e.employee_name, '') != '', CONCAT('Driver: ', COALESCE(NULLIF(v.external_driver_name, ''), e.employee_name)), NULL),
+                NULLIF(TRIM(CONCAT_WS(' ', v.make, v.model)), '')
+            ) AS description
+        FROM `tabVehicle Unit` v
+        LEFT JOIN `tabEmployee` e ON v.assigned_driver = e.name
+        WHERE COALESCE(v.ownership_type, '') != 'Sold'
+          AND (
+              v.name LIKE %(txt)s
+              OR v.registration_number LIKE %(txt)s
+              OR v.vin_number LIKE %(txt)s
+              OR v.external_driver_name LIKE %(txt)s
+              OR e.employee_name LIKE %(txt)s
+              OR TRIM(CONCAT_WS(' ', TRIM(v.make), TRIM(v.model))) LIKE %(txt)s
+          )
+        ORDER BY v.registration_number ASC
+        LIMIT %(start)s, %(page_len)s
+    """, {"txt": like_txt, "start": start, "page_len": page_len})
+
+@frappe.whitelist()
+def get_vehicle_caller_info(vehicle_unit):
+    """Resolves full Vehicle, VIN, Make/Model, External/Internal Driver, and Fleet Contract summary."""
+    q = (vehicle_unit or "").split("|")[0].strip()
+    if not q:
+        return {}
+
+    veh_name = q if frappe.db.exists("Vehicle Unit", q) else (
+        frappe.db.get_value("Vehicle Unit", {"registration_number": q}, "name")
+        or frappe.db.get_value("Vehicle Unit", {"vin_number": q}, "name")
+    )
+    if not veh_name:
+        return {}
+
+    veh = frappe.get_doc("Vehicle Unit", veh_name)
+    caller_name = ""
+    caller_mobile = ""
+
+    ext_name = (getattr(veh, "external_driver_name", None) or "").strip()
+    ext_mob = (getattr(veh, "external_driver_mobile", None) or "").strip()
+    if ext_name:
+        caller_name = ext_name
+    if ext_mob:
+        caller_mobile = ext_mob
+
+    driver_id = getattr(veh, "assigned_driver", None)
+    if driver_id and frappe.db.exists("Employee", driver_id):
+        emp = frappe.db.get_value("Employee", driver_id, ["employee_name", "cell_number"], as_dict=True) or {}
+        if not caller_name:
+            caller_name = (emp.get("employee_name") or "").strip()
+        if not caller_mobile:
+            caller_mobile = (emp.get("cell_number") or "").strip()
+
+    cust_id = getattr(veh, "customer", None)
+    cust_name = ""
+    if cust_id and frappe.db.exists("Customer", cust_id):
+        cust = frappe.db.get_value("Customer", cust_id, ["customer_name", "mobile_no"], as_dict=True) or {}
+        cust_name = (cust.get("customer_name") or "").strip()
+        if not caller_name:
+            caller_name = cust_name
+        if not caller_mobile:
+            caller_mobile = (cust.get("mobile_no") or "").strip()
+        if not caller_mobile:
+            contact_name = frappe.db.get_value("Dynamic Link", {"link_doctype": "Customer", "link_name": cust_id, "parenttype": "Contact"}, "parent")
+            if contact_name:
+                caller_mobile = (frappe.db.get_value("Contact", contact_name, "mobile_no") or frappe.db.get_value("Contact", contact_name, "phone") or "").strip()
+
+    reg_no = (getattr(veh, "registration_number", None) or veh_name).strip()
+    vin_no = (getattr(veh, "vin_number", None) or veh_name).strip()
+    make_model = f"{getattr(veh, 'make', '') or ''} {getattr(veh, 'model', '') or ''}".strip()
+    contract_id = getattr(veh, "fleet_contract", None) or ""
+    contract_type = getattr(veh, "contract_type", None) or "Ad-Hoc / Spot Rate"
+    odometer = getattr(veh, "current_odometer", 0) or 0
+
+    hd_cust = ""
+    if cust_id and frappe.db.exists("DocType", "HD Customer"):
+        if frappe.db.exists("HD Customer", cust_id):
+            hd_cust = cust_id
+        elif cust_name and frappe.db.exists("HD Customer", cust_name):
+            hd_cust = cust_name
+        else:
+            try:
+                hc = frappe.get_doc({"doctype": "HD Customer", "customer_name": cust_name or cust_id}).insert(ignore_permissions=True)
+                hd_cust = hc.name
+            except Exception:
+                hd_cust = ""
+
+    return {
+        "vehicle_unit": veh_name,
+        "registration_number": reg_no,
+        "vin_number": vin_no,
+        "make_model": make_model,
+        "odometer": odometer,
+        "customer": hd_cust,
+        "erp_customer": cust_id or "",
+        "customer_name": cust_name,
+        "fleet_contract": contract_id,
+        "contract_type": contract_type,
+        "caller_name": caller_name,
+        "caller_mobile": caller_mobile,
+        "open_ticket": frappe.db.get_value(
+            "HD Ticket",
+            {"vehicle_unit": veh_name, "status": ["not in", ["Closed", "Resolved"]]},
+            ["name", "status", "subject"],
+            as_dict=True
+        ) or {},
+    }
+
+def populate_ticket_caller_from_vehicle(doc, method=None):
+    """Auto-fills Customer, VIN, Make/Model, Caller / Driver Name & Mobile on HD Ticket save when Vehicle Unit is selected."""
+    if not getattr(doc, "vehicle_unit", None):
+        return
+    info = get_vehicle_caller_info(doc.vehicle_unit)
+    if not getattr(doc, "customer", None) and info.get("customer"):
+        doc.customer = info["customer"]
+    if info.get("vin_number"):
+        doc.pinned_vin_number = info["vin_number"]
+    if info.get("make_model"):
+        doc.pinned_make_model = info["make_model"]
+    if not (getattr(doc, "caller_name", None) or "").strip() and info.get("caller_name"):
+        doc.caller_name = info["caller_name"]
+    if not (getattr(doc, "caller_mobile", None) or "").strip() and info.get("caller_mobile"):
+        doc.caller_mobile = info["caller_mobile"]
+
+def prevent_duplicate_open_vehicle_ticket(doc, method=None):
+    """Blocks creating a second HD Ticket when an open ticket already exists for the same Vehicle Unit."""
+    veh = (getattr(doc, "vehicle_unit", None) or "").strip()
+    if not veh:
+        reg = (getattr(doc, "unlisted_reg_no", None) or "").strip().upper()
+        if reg:
+            veh = frappe.db.get_value("Vehicle Unit", {"registration_number": reg}, "name") or ""
+    if not veh:
+        return
+
+    filters = {"vehicle_unit": veh, "status": ["not in", ["Closed", "Resolved"]]}
+    if not doc.is_new() and doc.name:
+        filters["name"] = ["!=", doc.name]
+
+    existing = frappe.db.get_value("HD Ticket", filters, ["name", "status", "subject"], as_dict=True)
+    if existing:
+        reg_lbl = frappe.db.get_value("Vehicle Unit", veh, "registration_number") or veh
+        frappe.throw(
+            f"An open Roadside Ticket (<b><a href=\"/desk/hd-ticket/{existing.name}\">{existing.name}</a></b> — Status: <b>{existing.status}</b>) "
+            f"already exists for vehicle <b>{reg_lbl}</b>.<br>Please update or resolve <b>{existing.name}</b> before creating another ticket.",
+            title="Duplicate Open Ticket Blocked"
+        )

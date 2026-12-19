@@ -134,7 +134,7 @@ def check_natis_cof_prdp_expiries(force_manual=0):
     vehicles = frappe.get_all(
         "Vehicle Unit",
         filters={"ownership_type": ["!=", "Sold"]},
-        fields=["name", "registration_number", "make", "model", "natis_disc_expiry", "cof_expiry_date", "last_compliance_alert_on"]
+        fields=["name", "registration_number", "make", "model", "natis_disc_expiry", "cof_expiry_date", "external_driver_name", "external_driver_licence_expiry", "external_driver_prdp_expiry", "last_compliance_alert_on"]
     )
     for v in vehicles:
         if not cint(force_manual) and v.last_compliance_alert_on and (today_dt - getdate(v.last_compliance_alert_on)).days < 7:
@@ -147,6 +147,12 @@ def check_natis_cof_prdp_expiries(force_manual=0):
         if v.cof_expiry_date and getdate(v.cof_expiry_date) <= warn_cutoff:
             days = (getdate(v.cof_expiry_date) - today_dt).days
             vehicle_issues.append(f"COF {'EXPIRED' if days < 0 else f'expires in {days}d'} ({formatdate(v.cof_expiry_date, 'dd MMM yyyy')})")
+        if getattr(v, "external_driver_licence_expiry", None) and getdate(v.external_driver_licence_expiry) <= warn_cutoff:
+            days = (getdate(v.external_driver_licence_expiry) - today_dt).days
+            vehicle_issues.append(f"Driver ({v.external_driver_name or 'External'}) Licence {'EXPIRED' if days < 0 else f'expires in {days}d'}")
+        if getattr(v, "external_driver_prdp_expiry", None) and getdate(v.external_driver_prdp_expiry) <= warn_cutoff:
+            days = (getdate(v.external_driver_prdp_expiry) - today_dt).days
+            vehicle_issues.append(f"Driver ({v.external_driver_name or 'External'}) PrDP {'EXPIRED' if days < 0 else f'expires in {days}d'}")
 
         if vehicle_issues:
             alerts.append(f"Vehicle *{reg}*: " + " & ".join(vehicle_issues))

@@ -1,20 +1,27 @@
 frappe.pages["fleet-roadcall-desk"].on_page_load = function (wrapper) {
     let page = frappe.ui.make_app_page({
         parent: wrapper,
-        title: __("24/7 Roadcall Call-Centre Intake & Dispatch Console"),
+        title: __("24/7 Roadcall Call-Centre Console"),
         single_column: true
     });
 
     page.main.html(`
+        <style>
+            @media (max-width: 768px) {
+                .rc-btn-inhouse, .rc-btn-3rd { width: 100% !important; height: 46px !important; font-size: 14px !important; }
+                .rc-reg, .rc-model, .rc-cat, .rc-caller, .rc-mobile, .rc-loc, .rc-subj, .rc-provider { height: 44px !important; font-size: 15px !important; }
+            }
+        </style>
         <div style="max-width:860px;margin:0 auto;background:var(--fg-color,#fff);border:1px solid var(--border-color,#cbd5e1);border-radius:10px;padding:20px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
                 <h4 style="margin:0;font-weight:800;">Single-Screen Breakdown Intake &amp; Dispatch</h4>
-                <span class="rc-coverage-badge badge" style="background:#e2e8f0;color:#1e293b;font-size:12px;padding:6px 10px;">Enter Reg No to Check Fleet / FML Coverage</span>
+                <span class="rc-coverage-badge badge" style="background:#e2e8f0;color:#1e293b;font-size:12px;padding:6px 10px;">Type or Select Reg No / VIN to Check Coverage</span>
             </div>
             <div class="row">
                 <div class="col-sm-4 form-group">
-                    <label style="font-weight:700;">1. Vehicle Registration No. *</label>
-                    <input type="text" class="form-control rc-reg" placeholder="e.g. AB12CDGP" style="text-transform:uppercase;font-weight:800;">
+                    <label style="font-weight:700;">1. Vehicle Reg No. or VIN (Type or Select) *</label>
+                    <input type="text" list="rc-veh-datalist" class="form-control rc-reg" placeholder="Select or type Reg No / VIN" style="text-transform:uppercase;font-weight:800;">
+                    <datalist id="rc-veh-datalist"></datalist>
                 </div>
                 <div class="col-sm-4 form-group">
                     <label style="font-weight:700;">Vehicle Make &amp; Model</label>
@@ -68,6 +75,23 @@ frappe.pages["fleet-roadcall-desk"].on_page_load = function (wrapper) {
         </div>
     `);
 
+    // Populate type-or-select Vehicle Reg/VIN datalist
+    frappe.call({
+        method: "fleet_roadcall.fleet_roadcall.page.fleet_roadcall_desk.fleet_roadcall_desk.get_fleet_vehicles_list",
+        callback(r) {
+            const vehs = r.message || [];
+            const optsHtml = vehs.map((v) => {
+                const reg = v.registration_number || v.name;
+                const vin = v.vin_number && v.vin_number !== reg ? ` | VIN: ${v.vin_number}` : "";
+                const mm = `${v.make || ""} ${v.model || ""}`.trim();
+                const person = v.driver_name || v.owner_name || "";
+                const label = `${reg}${vin}${mm ? " | " + mm : ""}${person ? " | " + person : ""}`;
+                return `<option value="${frappe.utils.escape_html(label)}">`;
+            }).join("");
+            page.main.find("#rc-veh-datalist").html(optsHtml);
+        }
+    });
+
     // Load active Roadside Providers into dropdown
     frappe.db.get_list("Roadside Provider", {
         filters: { is_active: 1 },
@@ -79,7 +103,6 @@ frappe.pages["fleet-roadcall-desk"].on_page_load = function (wrapper) {
         page.main.find(".rc-provider").html(opts);
     });
 
-    // Instant Reg No Lookup on blur/Enter
     const checkReg = () => {
         let reg = page.main.find(".rc-reg").val().trim();
         if (!reg) return;
@@ -90,8 +113,8 @@ frappe.pages["fleet-roadcall-desk"].on_page_load = function (wrapper) {
                 let v = r.message;
                 if (v) {
                     page.main.find(".rc-model").val(`${v.make || ""} ${v.model || ""}`.trim());
-                    if (v.customer_name && !page.main.find(".rc-caller").val()) page.main.find(".rc-caller").val(v.customer_name);
-                    if (v.mobile_no && !page.main.find(".rc-mobile").val()) page.main.find(".rc-mobile").val(v.mobile_no);
+                    if (v.customer_name) page.main.find(".rc-caller").val(v.customer_name);
+                    if (v.mobile_no) page.main.find(".rc-mobile").val(v.mobile_no);
                     let cov = v.contract_type || "Ad-Hoc / Spot Rate";
                     let bg = cov.includes("FML") ? "#dcfce7" : "#e0f2fe";
                     let fg = cov.includes("FML") ? "#166534" : "#075985";
@@ -102,7 +125,7 @@ frappe.pages["fleet-roadcall-desk"].on_page_load = function (wrapper) {
             }
         });
     };
-    page.main.find(".rc-reg").on("blur", checkReg).on("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); checkReg(); } });
+    page.main.find(".rc-reg").on("change blur", checkReg).on("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); checkReg(); } });
 
     const submitCall = (action) => {
         let payload = {
