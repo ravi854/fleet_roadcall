@@ -85,3 +85,13 @@ standard_queries = {
 doctype_js = {
     "HD Ticket": "public/js/hd_ticket_roadcall.js"
 }
+
+add_to_apps_screen = [
+    {
+        "name": "fleet_roadcall",
+        "logo": "/files/fleet_roadcall_icon.png",
+        "title": "Fleet & Roadcall",
+        "route": "/desk/fleet-roadcall",
+        "has_permission": "fleet_roadcall.dispatch.has_app_permission",
+    }
+]

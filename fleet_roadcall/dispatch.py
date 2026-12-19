@@ -346,3 +346,6 @@ def prevent_duplicate_open_vehicle_ticket(doc, method=None):
             f"already exists for vehicle <b>{reg_lbl}</b>.<br>Please update or resolve <b>{existing.name}</b> before creating another ticket.",
             title="Duplicate Open Ticket Blocked"
         )
+
+def has_app_permission():
+    return True
