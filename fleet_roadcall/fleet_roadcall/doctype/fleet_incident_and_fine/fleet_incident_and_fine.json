@@ -1,0 +1,281 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "INC-.YY.-.#####",
+ "creation": "2026-12-19 15:47:34.968089",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "record_type",
+  "incident_date",
+  "status",
+  "col_inc1",
+  "vehicle_unit",
+  "registration_number",
+  "fleet_contract",
+  "driver",
+  "location_details",
+  "sec_aarto",
+  "aarto_notice_no",
+  "issuing_authority",
+  "offence_description",
+  "col_aarto",
+  "demerit_points",
+  "fine_amount",
+  "discount_expiry_date",
+  "sec_accident",
+  "saps_case_no",
+  "insurance_claim_no",
+  "third_party_details",
+  "col_acc",
+  "insurance_excess_amount",
+  "estimated_repair_cost",
+  "repair_job_card",
+  "sec_recovery",
+  "liability_party",
+  "recharge_invoice",
+  "notes"
+ ],
+ "fields": [
+  {
+   "default": "A1ITS",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "default": "AARTO Traffic Fine",
+   "fieldname": "record_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Record Category",
+   "options": "AARTO Traffic Fine\nVehicle Accident / Collision\nTheft / Hijacking / Vandalism",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "incident_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Offence / Incident Date",
+   "reqd": 1
+  },
+  {
+   "default": "Open / Unpaid",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Resolution Status",
+   "options": "Open / Unpaid\nAARTO Driver Redirected\nInsurance Claim In Progress\nPaid / Settled\nContested / Closed"
+  },
+  {
+   "fieldname": "col_inc1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vehicle_unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Vehicle Unit (Reg / VIN)",
+   "options": "Vehicle Unit",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "vehicle_unit.registration_number",
+   "fieldname": "registration_number",
+   "fieldtype": "Data",
+   "label": "Registration No",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "vehicle_unit.fleet_contract",
+   "fieldname": "fleet_contract",
+   "fieldtype": "Link",
+   "label": "Fleet Contract",
+   "options": "Fleet Contract",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "vehicle_unit.assigned_driver",
+   "fieldname": "driver",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Driver at Time of Incident",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "location_details",
+   "fieldtype": "Data",
+   "label": "Location / Road / Camera Site"
+  },
+  {
+   "depends_on": "eval:doc.record_type == \"AARTO Traffic Fine\"",
+   "fieldname": "sec_aarto",
+   "fieldtype": "Section Break",
+   "label": "AARTO Infringement & Fine Details"
+  },
+  {
+   "fieldname": "aarto_notice_no",
+   "fieldtype": "Data",
+   "label": "AARTO Infringement Notice No."
+  },
+  {
+   "fieldname": "issuing_authority",
+   "fieldtype": "Data",
+   "label": "Issuing Authority (JMPD / TMPD / RTMC / etc.)"
+  },
+  {
+   "fieldname": "offence_description",
+   "fieldtype": "Data",
+   "label": "Offence Description (e.g. Speeding 82 in 60 zone)"
+  },
+  {
+   "fieldname": "col_aarto",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "demerit_points",
+   "fieldtype": "Int",
+   "label": "AARTO Demerit Points"
+  },
+  {
+   "fieldname": "fine_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Full Fine Amount (R)"
+  },
+  {
+   "fieldname": "discount_expiry_date",
+   "fieldtype": "Date",
+   "label": "50% Courtesy Discount Expiry (32 Days)"
+  },
+  {
+   "depends_on": "eval:doc.record_type != \"AARTO Traffic Fine\"",
+   "fieldname": "sec_accident",
+   "fieldtype": "Section Break",
+   "label": "Accident, SAPS & Insurance Claim Details"
+  },
+  {
+   "fieldname": "saps_case_no",
+   "fieldtype": "Data",
+   "label": "SAPS AR / Case Number"
+  },
+  {
+   "fieldname": "insurance_claim_no",
+   "fieldtype": "Data",
+   "label": "Insurer Claim Number"
+  },
+  {
+   "fieldname": "third_party_details",
+   "fieldtype": "Small Text",
+   "label": "Third-Party Vehicle & Driver Details"
+  },
+  {
+   "fieldname": "col_acc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "insurance_excess_amount",
+   "fieldtype": "Currency",
+   "label": "Insurance Excess Payable (R)"
+  },
+  {
+   "fieldname": "estimated_repair_cost",
+   "fieldtype": "Currency",
+   "label": "Estimated Repair Cost (R)"
+  },
+  {
+   "fieldname": "repair_job_card",
+   "fieldtype": "Link",
+   "label": "Linked Accident Repair Job Card",
+   "options": "Workshop Job Card",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_recovery",
+   "fieldtype": "Section Break",
+   "label": "Cost Recovery & Client Recharge"
+  },
+  {
+   "default": "Driver Liable (Payroll / Recovery)",
+   "fieldname": "liability_party",
+   "fieldtype": "Select",
+   "label": "Cost Liability",
+   "options": "Driver Liable (Payroll / Recovery)\nClient Rechargeable (Invoice Client)\nCompany / FML Absorbed"
+  },
+  {
+   "fieldname": "recharge_invoice",
+   "fieldtype": "Link",
+   "label": "Client Recharge Sales Invoice",
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Investigation / Representation Notes"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-19 15:47:34.968089",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "Fleet Incident and Fine",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Support Team",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "All",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "vehicle_unit",
+ "track_changes": 1
+}

@@ -1,0 +1,65 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-19 13:07:55.267778",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "expense_type",
+  "description",
+  "expense_date",
+  "amount_excl_vat"
+ ],
+ "fields": [
+  {
+   "columns": 3,
+   "fieldname": "expense_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Expense Category",
+   "options": "Toll Gate / e-Toll\nDriver Subsistence & Overnight Allowance\nDriver Overtime / Trip Bonus\nWeighbridge / Cross-Border Permit\nEmergency Cash Repair / Tyre\nOther Trip Expense",
+   "reqd": 1
+  },
+  {
+   "columns": 3,
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Plaza / Slip Reference"
+  },
+  {
+   "columns": 2,
+   "default": "Today",
+   "fieldname": "expense_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Date"
+  },
+  {
+   "columns": 2,
+   "fieldname": "amount_excl_vat",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount (Excl. VAT)",
+   "reqd": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-19 13:08:09.753543",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "Fleet Trip Expense",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

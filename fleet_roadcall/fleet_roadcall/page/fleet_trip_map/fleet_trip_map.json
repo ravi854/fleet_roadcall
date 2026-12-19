@@ -1,0 +1,28 @@
+{
+ "content": null,
+ "creation": "2026-12-19 12:46:03.387810",
+ "docstatus": 0,
+ "doctype": "Page",
+ "idx": 0,
+ "modified": "2026-12-19 12:46:03.387810",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "fleet-trip-map",
+ "owner": "Administrator",
+ "page_name": "fleet-trip-map",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Support Team"
+  }
+ ],
+ "script": null,
+ "shared_page": 0,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "Live Fleet GPS & Convoy Control Map",
+ "type": ""
+}

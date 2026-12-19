@@ -1,0 +1,207 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "FCON-.YY.-.#####",
+ "creation": "2026-12-19 11:55:03.072892",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "customer",
+  "customer_name",
+  "contract_type",
+  "status",
+  "col_fc1",
+  "start_date",
+  "end_date",
+  "monthly_fee_excl",
+  "included_km_per_month",
+  "excess_km_rate",
+  "fml_cost_center",
+  "roadside_covered",
+  "amended_from",
+  "last_billed_date",
+  "last_invoice_ref",
+  "sec_fc_vehicles",
+  "contract_vehicles"
+ ],
+ "fields": [
+  {
+   "default": "A1ITS",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Fleet Client (Customer)",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "customer.customer_name",
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Client Name",
+   "read_only": 1
+  },
+  {
+   "default": "Full Maintenance Lease (FML)",
+   "fieldname": "contract_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Contract Type",
+   "options": "Full Maintenance Lease (FML)\nStandard Maintenance Contract\nAd-Hoc / Spot Rate",
+   "reqd": 1
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Contract Status",
+   "options": "Active\nSuspended (Overdue)\nExpired"
+  },
+  {
+   "fieldname": "col_fc1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Today",
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Start Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "End Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "monthly_fee_excl",
+   "fieldtype": "Currency",
+   "label": "Monthly Contract Fee (Excl. VAT)"
+  },
+  {
+   "default": "3000",
+   "fieldname": "included_km_per_month",
+   "fieldtype": "Int",
+   "label": "Included KM / Month"
+  },
+  {
+   "fieldname": "excess_km_rate",
+   "fieldtype": "Currency",
+   "label": "Excess KM Rate (R / km)"
+  },
+  {
+   "depends_on": "eval:doc.contract_type == \"Full Maintenance Lease (FML)\"",
+   "fieldname": "fml_cost_center",
+   "fieldtype": "Link",
+   "label": "FML Internal Cost Center",
+   "options": "Cost Center"
+  },
+  {
+   "default": "1",
+   "fieldname": "roadside_covered",
+   "fieldtype": "Check",
+   "label": "24/7 Roadside Assistance Included"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Fleet Contract",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "last_billed_date",
+   "fieldtype": "Date",
+   "label": "Last Monthly Invoice Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_invoice_ref",
+   "fieldtype": "Link",
+   "label": "Last Contract Sales Invoice",
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_fc_vehicles",
+   "fieldtype": "Section Break",
+   "label": "Contracted Vehicles & Odometer Schedule"
+  },
+  {
+   "fieldname": "contract_vehicles",
+   "fieldtype": "Table",
+   "label": "Contracted Vehicles",
+   "options": "Fleet Contract Vehicle"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-19 13:39:52.416513",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "Fleet Contract",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Support Team",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "All",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "customer_name"
+}

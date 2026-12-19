@@ -1,0 +1,135 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "field:provider_name",
+ "creation": "2026-12-19 11:55:04.615265",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "provider_name",
+  "supplier",
+  "service_specialty",
+  "province_area",
+  "col_rp1",
+  "dispatch_whatsapp",
+  "dispatch_email",
+  "callout_base_rate",
+  "per_km_tow_rate",
+  "is_active"
+ ],
+ "fields": [
+  {
+   "fieldname": "provider_name",
+   "fieldtype": "Data",
+   "label": "Provider / Towing Company Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Linked ERPNext Supplier",
+   "options": "Supplier",
+   "reqd": 1
+  },
+  {
+   "default": "All Roadside Services",
+   "fieldname": "service_specialty",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Service Specialty",
+   "options": "All Roadside Services\nRollback / Towing\nTyre & Puncture\nBattery & Auto-Electrical\nMobile Mechanical\nLocksmith / Fuel"
+  },
+  {
+   "fieldname": "province_area",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Province / Coverage Area"
+  },
+  {
+   "fieldname": "col_rp1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "dispatch_whatsapp",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "24/7 Dispatch WhatsApp (27 format)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "dispatch_email",
+   "fieldtype": "Data",
+   "label": "Dispatch Email"
+  },
+  {
+   "fieldname": "callout_base_rate",
+   "fieldtype": "Currency",
+   "label": "Standard Callout Rate (Excl. VAT)"
+  },
+  {
+   "fieldname": "per_km_tow_rate",
+   "fieldtype": "Currency",
+   "label": "Per KM Tow Rate (Excl. VAT)"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Active Provider"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-19 13:39:52.741955",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "Roadside Provider",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Support Team",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "All",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

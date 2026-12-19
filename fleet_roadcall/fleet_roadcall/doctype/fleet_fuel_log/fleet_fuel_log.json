@@ -1,0 +1,205 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "FUEL-.YY.-.#####",
+ "creation": "2026-12-19 13:07:55.552612",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "log_type",
+  "log_datetime",
+  "vehicle_unit",
+  "trip",
+  "driver",
+  "col_fl1",
+  "odometer_km",
+  "litres_filled",
+  "price_per_litre",
+  "total_fuel_cost",
+  "sensor_fuel_after_l",
+  "station_or_card_ref",
+  "sec_fraud",
+  "km_since_last_fill",
+  "actual_l_per_100km",
+  "fraud_flag",
+  "fraud_notes"
+ ],
+ "fields": [
+  {
+   "default": "A1ITS",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "default": "Fuel Card / Pump Fill-Up",
+   "fieldname": "log_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Event Source",
+   "options": "Fuel Card / Pump Fill-Up\nLive Sensor Telemetry Reading\nSudden Fuel Drop / Theft Alert",
+   "reqd": 1
+  },
+  {
+   "default": "Now",
+   "fieldname": "log_datetime",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Date & Time",
+   "reqd": 1
+  },
+  {
+   "fieldname": "vehicle_unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Vehicle Unit",
+   "options": "Vehicle Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "trip",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Linked Fleet Trip",
+   "options": "Fleet Trip"
+  },
+  {
+   "fieldname": "driver",
+   "fieldtype": "Link",
+   "label": "Driver",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "col_fl1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "odometer_km",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Odometer Reading (km)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "litres_filled",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Litres Filled / Dropped (L)",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "default": "22.50",
+   "fieldname": "price_per_litre",
+   "fieldtype": "Currency",
+   "label": "Price per Litre (R)"
+  },
+  {
+   "fieldname": "total_fuel_cost",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total Fuel Cost (R)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sensor_fuel_after_l",
+   "fieldtype": "Float",
+   "label": "Tank Level After Event (L)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "station_or_card_ref",
+   "fieldtype": "Data",
+   "label": "Fuel Station / Fleet Card Slip No."
+  },
+  {
+   "fieldname": "sec_fraud",
+   "fieldtype": "Section Break",
+   "label": "Efficiency & Fraud Detection Analysis"
+  },
+  {
+   "fieldname": "km_since_last_fill",
+   "fieldtype": "Int",
+   "label": "KM Since Previous Fill",
+   "read_only": 1
+  },
+  {
+   "fieldname": "actual_l_per_100km",
+   "fieldtype": "Float",
+   "label": "Actual Consumption (L / 100km)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "Normal",
+   "fieldname": "fraud_flag",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Fraud / Alert Status",
+   "options": "Normal\nSudden Fuel Drop / Theft Alert\nOver-Capacity Fill Fraud\nAbnormal Consumption Anomaly\nLow Fuel Warning (< 15%)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fraud_notes",
+   "fieldtype": "Small Text",
+   "label": "Automated Fraud Analysis Notes",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-19 13:43:41.686477",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "Fleet Fuel Log",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Support Team",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "All",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "vehicle_unit"
+}

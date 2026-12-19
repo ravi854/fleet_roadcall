@@ -1,0 +1,68 @@
+app_name = "fleet_roadcall"
+app_title = "Fleet Roadcall"
+app_publisher = "A1ITS"
+app_description = "Fellt Management"
+app_email = "info@a1its.net"
+app_license = "mit"
+
+# Apps
+# ------------------
+
+# required_apps = []
+
+# Each item in the list will be shown as an app in the apps page
+# add_to_apps_screen = [
+# 	{
+# 		"name": "fleet_roadcall",
+# 		"logo": "/assets/fleet_roadcall/logo.png",
+# 		"title": "Fleet Roadcall",
+# 		"route": "/fleet_roadcall",
+# 		"has_permission": "fleet_roadcall.api.permission.has_app_permission",
+# 	}
+# ]
+
+# The dock, the rail down the left of the desk, is a document rather than a hook. Author it in
+# Manage Dock on a developer-mode site and press Export to App, and it is written to
+# `fleet_roadcall/dock/fleet_roadcall/fleet_roadcall.json` for git to carry. An app that ships none has no
+# rail: its sidebar gets a switcher in the header instead.
+#
+# A companion app, one that extends a host app rather than standing on its own, says so with
+# `mount_on` on that same record, and its entries are appended to the host's rail. Mounting keeps
+# the companion off the apps screen, so it takes precedence over any add_to_apps_screen above.
+
+# Includes in <head>
+# ------------------
+
+# include js, css files in header of desk.html
+# app_include_css = "/assets/fleet_roadcall/css/fleet_roadcall.css"
+# app_include_js = ["/assets/fleet_roadcall/js/hd_ticket_roadcall.js"]
+
+fixtures = [
+    {"dt": "Custom Field", "filters": [["dt", "in", ["HD Ticket", "Vehicle Unit", "Employee"]]]},
+    {"dt": "Workspace", "filters": [["module", "=", "Fleet Roadcall"]]},
+    {"dt": "Number Card", "filters": [["document_type", "in", ["Fleet Trip", "Fleet Contract", "Fleet Fuel Log"]]]},
+]
+
+scheduler_events = {
+    "cron": {
+        "*/5 * * * *": [
+            "fleet_roadcall.trip_tracking.check_route_deviation_escalations"
+        ]
+    },
+    "daily_long": [
+        "fleet_roadcall.billing_and_compliance.check_natis_cof_prdp_expiries"
+    ]
+}
+
+doc_events = {
+    "HD Ticket": {
+        "after_insert": "fleet_roadcall.dispatch.auto_link_or_register_ticket_vehicle"
+    },
+    "Fleet Fuel Log": {
+        "validate": "fleet_roadcall.fuel_and_profitability.validate_fleet_fuel_log",
+        "on_update": "fleet_roadcall.fuel_and_profitability.after_fuel_log_save"
+    },
+    "Fleet Trip": {
+        "validate": "fleet_roadcall.fuel_and_profitability.calculate_trip_profitability"
+    }
+}

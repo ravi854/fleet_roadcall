@@ -1,0 +1,392 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "TRIP-.YY.-.#####",
+ "creation": "2026-12-19 12:02:31.205703",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "trip_date",
+  "planned_departure",
+  "trip_status",
+  "col_ft1",
+  "vehicle_unit",
+  "fleet_contract",
+  "driver",
+  "driver_mobile",
+  "sec_route",
+  "route",
+  "convoy_group_id",
+  "col_ft2",
+  "optimized_distance_km",
+  "escalation_emails",
+  "escalation_whatsapp",
+  "sec_gps",
+  "current_lat",
+  "current_lng",
+  "current_speed_kmh",
+  "last_ping_time",
+  "col_ft3",
+  "distance_from_route_m",
+  "deviation_count",
+  "deviated_since",
+  "escalated_to_mgmt",
+  "sec_trip_finance",
+  "trip_revenue_excl",
+  "actual_km_driven",
+  "current_fuel_level_l",
+  "fuel_alert_status",
+  "col_tf1",
+  "total_fuel_cost",
+  "total_tolls_cost",
+  "total_allowance_cost",
+  "other_trip_expenses",
+  "total_trip_cost",
+  "net_trip_profit",
+  "trip_margin_pct",
+  "cost_per_km",
+  "trip_expenses",
+  "sec_trip_fin",
+  "trip_revenue",
+  "fuel_cost_total",
+  "expenses_cost_total",
+  "col_ft_fin"
+ ],
+ "fields": [
+  {
+   "default": "A1ITS",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "trip_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Trip Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "planned_departure",
+   "fieldtype": "Datetime",
+   "label": "Planned Departure Time"
+  },
+  {
+   "default": "Planned",
+   "fieldname": "trip_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Live Trip Status",
+   "options": "Planned\nEn Route\nDeviated\nEscalated\nCompleted\nCancelled"
+  },
+  {
+   "fieldname": "col_ft1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vehicle_unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Vehicle Unit",
+   "options": "Vehicle Unit",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "vehicle_unit.fleet_contract",
+   "fieldname": "fleet_contract",
+   "fieldtype": "Link",
+   "label": "Fleet Contract",
+   "options": "Fleet Contract",
+   "read_only": 1
+  },
+  {
+   "fieldname": "driver",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Assigned Driver (Employee)",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "driver_mobile",
+   "fieldtype": "Data",
+   "label": "Driver Mobile (27 format)"
+  },
+  {
+   "fieldname": "sec_route",
+   "fieldtype": "Section Break",
+   "label": "Route & Convoy Integrity"
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Assigned Route",
+   "options": "Fleet Route",
+   "reqd": 1
+  },
+  {
+   "description": "Vehicles sharing a Convoy Group ID travel together along the same corridor.",
+   "fieldname": "convoy_group_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Convoy Group ID (Same-Direction Fleet)"
+  },
+  {
+   "fieldname": "col_ft2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "route.optimized_distance_km",
+   "fieldname": "optimized_distance_km",
+   "fieldtype": "Float",
+   "label": "Planned Route Distance (km)",
+   "read_only": 1
+  },
+  {
+   "description": "Comma-separated manager emails for unrecovered route deviations.",
+   "fieldname": "escalation_emails",
+   "fieldtype": "Small Text",
+   "label": "Management Escalation Emails"
+  },
+  {
+   "fieldname": "escalation_whatsapp",
+   "fieldtype": "Data",
+   "label": "Management Escalation WhatsApp (27 format)"
+  },
+  {
+   "fieldname": "sec_gps",
+   "fieldtype": "Section Break",
+   "label": "Live GPS Telemetry & Deviation Monitor"
+  },
+  {
+   "fieldname": "current_lat",
+   "fieldtype": "Float",
+   "label": "Current Latitude",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "current_lng",
+   "fieldtype": "Float",
+   "label": "Current Longitude",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "current_speed_kmh",
+   "fieldtype": "Float",
+   "label": "Current Speed (km/h)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_ping_time",
+   "fieldtype": "Datetime",
+   "label": "Last GPS Ping",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_ft3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "distance_from_route_m",
+   "fieldtype": "Int",
+   "label": "Current Corridor Offset (Meters)",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "deviation_count",
+   "fieldtype": "Int",
+   "label": "Deviation Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "deviated_since",
+   "fieldtype": "Datetime",
+   "label": "Deviated Since",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "escalated_to_mgmt",
+   "fieldtype": "Check",
+   "label": "Escalated to Management",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_trip_finance",
+   "fieldtype": "Section Break",
+   "label": "Trip Revenue, Tolls, Allowances & Cost-Per-Trip Profitability"
+  },
+  {
+   "fieldname": "trip_revenue_excl",
+   "fieldtype": "Currency",
+   "label": "Trip Revenue / Client Charge (Excl. VAT)"
+  },
+  {
+   "fieldname": "actual_km_driven",
+   "fieldtype": "Float",
+   "label": "Actual Trip KM Driven",
+   "precision": "1"
+  },
+  {
+   "fieldname": "current_fuel_level_l",
+   "fieldtype": "Float",
+   "label": "Live Tank Fuel Level (Litres)",
+   "precision": "1",
+   "read_only": 1
+  },
+  {
+   "default": "Normal",
+   "fieldname": "fuel_alert_status",
+   "fieldtype": "Data",
+   "label": "Live Fuel / Fraud Status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_tf1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_fuel_cost",
+   "fieldtype": "Currency",
+   "label": "Total Trip Fuel Cost (R)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_tolls_cost",
+   "fieldtype": "Currency",
+   "label": "Total Tolls / e-Toll Cost (R)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_allowance_cost",
+   "fieldtype": "Currency",
+   "label": "Total Driver Allowances (R)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "other_trip_expenses",
+   "fieldtype": "Currency",
+   "label": "Other Trip Expenses (R)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_trip_cost",
+   "fieldtype": "Currency",
+   "label": "Total Trip Cost (R)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_trip_profit",
+   "fieldtype": "Currency",
+   "label": "Net Trip Profit / (Loss) (R)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "trip_margin_pct",
+   "fieldtype": "Percent",
+   "label": "Trip Margin %",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cost_per_km",
+   "fieldtype": "Currency",
+   "label": "Actual Cost per KM (R / km)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "trip_expenses",
+   "fieldtype": "Table",
+   "label": "Tolls, Driver Allowances & Trip Expenses",
+   "options": "Fleet Trip Expense"
+  },
+  {
+   "fieldname": "sec_trip_fin",
+   "fieldtype": "Section Break",
+   "label": "Trip Expenses & Cost-Per-Trip Profitability"
+  },
+  {
+   "fieldname": "trip_revenue",
+   "fieldtype": "Currency",
+   "label": "Trip Revenue / Contract Charge (R)"
+  },
+  {
+   "fieldname": "fuel_cost_total",
+   "fieldtype": "Currency",
+   "label": "Total Fuel Cost on Trip (R)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "expenses_cost_total",
+   "fieldtype": "Currency",
+   "label": "Tolls & Driver Allowances Total (R)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_ft_fin",
+   "fieldtype": "Column Break"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-19 13:43:42.897699",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "Fleet Trip",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Support Team",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "All",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "vehicle_unit",
+ "track_changes": 1
+}

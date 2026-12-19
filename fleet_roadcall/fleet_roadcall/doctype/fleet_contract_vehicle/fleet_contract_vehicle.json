@@ -1,0 +1,74 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-19 12:10:00.130793",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "vehicle_unit",
+  "registration_number",
+  "monthly_rate_excl",
+  "opening_odometer",
+  "closing_odometer"
+ ],
+ "fields": [
+  {
+   "columns": 2,
+   "fieldname": "vehicle_unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Vehicle Unit",
+   "options": "Vehicle Unit",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "fetch_from": "vehicle_unit.registration_number",
+   "fieldname": "registration_number",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Registration No",
+   "read_only": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "monthly_rate_excl",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Vehicle Monthly Fee (Excl.)"
+  },
+  {
+   "columns": 2,
+   "fieldname": "opening_odometer",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Period Opening KM"
+  },
+  {
+   "columns": 2,
+   "fetch_from": "vehicle_unit.current_odometer",
+   "fieldname": "closing_odometer",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Current / Closing KM"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-19 12:10:00.130793",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "Fleet Contract Vehicle",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

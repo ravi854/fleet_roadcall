@@ -1,0 +1,76 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-19 12:02:29.868354",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "stop_name",
+  "latitude",
+  "longitude",
+  "corridor_tolerance_m",
+  "is_mandatory_stop"
+ ],
+ "fields": [
+  {
+   "columns": 3,
+   "fieldname": "stop_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Stop / Waypoint Name",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "latitude",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Latitude",
+   "precision": "6",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "longitude",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Longitude",
+   "precision": "6",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "default": "500",
+   "fieldname": "corridor_tolerance_m",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Max Deviation (Meters)"
+  },
+  {
+   "columns": 1,
+   "default": "1",
+   "fieldname": "is_mandatory_stop",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Mandatory Stop"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-19 12:02:29.868354",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "Fleet Route Waypoint",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
