@@ -87,7 +87,7 @@
                         <div style="font-size:12px;color:#38bdf8;">${info.caller_mobile || "No Mobile"}</div>
                     </div>
                     ${digits ? `<a href="tel:${digits}" style="background:#334155;color:#fff;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;text-decoration:none;">Call</a>` : ""}
-                    ${waDigits ? `<a href="https://wa.me{waDigits}" target="_blank" style="background:#16a34a;color:#fff;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;text-decoration:none;">WhatsApp</a>` : ""}
+                    ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" style="background:#16a34a;color:#fff;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;text-decoration:none;">WhatsApp</a>` : ""}
                 </div>
             </div>
         `;

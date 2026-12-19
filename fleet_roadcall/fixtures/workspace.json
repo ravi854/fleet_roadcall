@@ -211,7 +211,7 @@
     "type": "Link"
    }
   ],
-  "modified": "2026-12-19 16:07:08.647399",
+  "modified": "2026-12-19 18:52:20.190061",
   "module": "Fleet Roadcall",
   "module_onboarding": null,
   "name": "Fleet Roadcall",
@@ -304,6 +304,20 @@
     "kanban_board": null,
     "label": "Mobile Driver & Van App",
     "link_to": "mobile-roadcall-driv",
+    "report_ref_doctype": null,
+    "restrict_to_domain": null,
+    "stats_filter": null,
+    "type": "Page",
+    "url": null
+   },
+   {
+    "color": "Red",
+    "doc_view": "",
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "24/7 Helpdesk & Roadcall Command Center",
+    "link_to": "roadcall-command",
     "report_ref_doctype": null,
     "restrict_to_domain": null,
     "stats_filter": null,

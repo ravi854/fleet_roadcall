@@ -33,7 +33,7 @@ function render_pinned_vehicle_banner(frm, info) {
                     <div style="font-size:12px;color:#38bdf8;">${frappe.utils.escape_html(info.caller_mobile || "No Mobile")}</div>
                 </div>
                 ${digits ? `<a href="tel:${digits}" class="btn btn-xs btn-default" style="font-weight:700;">Call</a>` : ""}
-                ${waDigits ? `<a href="https://wa.me{waDigits}" target="_blank" class="btn btn-xs btn-success" style="font-weight:700;">WhatsApp</a>` : ""}
+                ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" class="btn btn-xs btn-success" style="font-weight:700;">WhatsApp</a>` : ""}
             </div>
         </div>
     `);

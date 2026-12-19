@@ -92,10 +92,10 @@ def execute(filters=None):
         w_conds = ["jc.docstatus < 2"]
         w_vals = {}
         if from_date:
-            w_conds.append("jc.posting_date >= %(from_date)s")
+            w_conds.append("DATE(jc.creation) >= %(from_date)s")
             w_vals["from_date"] = from_date
         if to_date:
-            w_conds.append("jc.posting_date <= %(to_date)s")
+            w_conds.append("DATE(jc.creation) <= %(to_date)s")
             w_vals["to_date"] = to_date
 
         # Parts split: serialized tyres/batteries vs general parts

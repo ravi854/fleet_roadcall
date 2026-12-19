@@ -91,7 +91,7 @@ add_to_apps_screen = [
         "name": "fleet_roadcall",
         "logo": "/files/fleet_roadcall_icon.png",
         "title": "Fleet & Roadcall",
-        "route": "/desk/fleet-roadcall",
+        "route": "/desk/roadcall-command",
         "has_permission": "fleet_roadcall.dispatch.has_app_permission",
     }
 ]
