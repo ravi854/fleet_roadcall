@@ -48,9 +48,12 @@
 
             <div class="sos-grp">
                 <label class="sos-lbl">3. Your Live Location &amp; Landmark *</label>
-                <button type="button" id="sos-btn-gps" class="sos-gps-btn" style="margin-bottom:8px;">
+                <button type="button" id="sos-btn-gps" class="sos-gps-btn" style="margin-bottom:5px;">
                     Tap to Attach My Exact Phone GPS Pin
                 </button>
+                <div id="sos-gps-hint" style="font-size:11.5px;color:#475569;margin-bottom:8px;line-height:1.4;">
+                    Please make sure your phone&apos;s <b>Location (GPS) is turned ON</b> and browser location permission is allowed.
+                </div>
                 <input type="hidden" id="sos-lat">
                 <input type="hidden" id="sos-lng">
                 <input type="text" id="sos-location" class="sos-inp" placeholder="Highway, Off-ramp, Suburb or Landmark">
@@ -167,8 +170,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 btn.style.color = "#166534";
                 btn.textContent = `GPS Pin Attached (${lat}, ${lng})`;
             },
-            () => {
-                btn.textContent = "GPS Blocked — Please Type Landmark Below";
+            (err) => {
+                btn.style.background = "#fef2f2";
+                btn.style.borderColor = "#dc2626";
+                btn.style.color = "#991b1b";
+                if (err && err.code === 1) {
+                    btn.textContent = "Location Permission Blocked — Tap to Retry";
+                    document.getElementById("sos-gps-hint").innerHTML = "<span style='color:#b91c1c;font-weight:700;'>Browser location access is blocked.</span> Please turn ON your phone&apos;s <b>Location / GPS</b>, allow Location permission in your browser settings, and tap above to retry (or type your highway/landmark below).";
+                } else {
+                    btn.textContent = "Phone Location Off / Unavailable — Tap to Retry";
+                    document.getElementById("sos-gps-hint").innerHTML = "<span style='color:#b91c1c;font-weight:700;'>Unable to detect GPS signal.</span> Please make sure your phone&apos;s <b>Location (GPS) is switched ON</b> and tap above to retry (or type your highway/landmark below).";
+                }
             },
             { enableHighAccuracy: true, timeout: 9000 }
         );

@@ -26,6 +26,7 @@ frappe.pages["mobile-roadcall-driv"].on_page_load = function (wrapper) {
                     </select>
                 </div>
                 <button class="btn btn-success mrd-btn mrd-btn-gps">Share My Live GPS Location Now</button>
+                <div class="mrd-gps-hint" style="font-size:11.5px;color:#475569;margin-top:6px;">Please make sure your phone&apos;s <b>Location (GPS) is turned ON</b> and browser location permission is allowed.</div>
             </div>
 
             <div class="mrd-card" style="border-top: 4px solid #dc2626;">
@@ -158,7 +159,7 @@ frappe.pages["mobile-roadcall-driv"].on_page_load = function (wrapper) {
         getCoords((lat, lng, spd) => {
             if (!lat || !lng) {
                 page.main.find(".mrd-gps-status").text("GPS Blocked");
-                frappe.msgprint(__("Unable to read phone GPS. Please allow Location access in your browser."));
+                frappe.msgprint({ title: __("Phone Location Required"), indicator: "red", message: __("Unable to read phone GPS. Please make sure your phone&apos;s <b>Location (GPS) is turned ON</b> and allow Location permission in your browser settings, then tap again.") });
                 return;
             }
             frappe.call({
