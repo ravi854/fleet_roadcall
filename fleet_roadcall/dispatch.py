@@ -349,3 +349,78 @@ def prevent_duplicate_open_vehicle_ticket(doc, method=None):
 
 def has_app_permission():
     return True
+
+@frappe.whitelist()
+def create_roadcall_customer_invoice(ticket_name, markup_percent=15):
+    """Creates a SARS 15% VAT Sales Invoice to bill a 3rd-party or callout fee to the Customer."""
+    ticket = frappe.get_doc("HD Ticket", ticket_name)
+    if not getattr(ticket, "vehicle_unit", None):
+        frappe.throw("Please link a Vehicle Unit to this ticket first.")
+
+    veh = frappe.get_doc("Vehicle Unit", ticket.vehicle_unit)
+    cust = getattr(veh, "customer", None)
+    if not cust and getattr(veh, "fleet_contract", None):
+        cust = frappe.db.get_value("Fleet Contract", veh.fleet_contract, "customer")
+    if not cust:
+        frappe.throw("No ERPNext Customer is linked to this Vehicle Unit or Fleet Contract.")
+
+    contract_type = getattr(ticket, "contract_type", None) or getattr(veh, "contract_type", None) or "Ad-Hoc / Spot Rate"
+    if contract_type == "Full Maintenance Lease (FML)":
+        frappe.throw("This vehicle is under Full Maintenance Lease (FML) — routine roadside callouts are covered by the FML pool.")
+
+    base_cost = 0.0
+    if getattr(ticket, "provider_po", None) and frappe.db.exists("Purchase Order", ticket.provider_po):
+        base_cost = flt(frappe.db.get_value("Purchase Order", ticket.provider_po, "net_total"))
+
+    if base_cost <= 0 and getattr(ticket, "roadside_provider", None):
+        base_cost = flt(frappe.db.get_value("Roadside Provider", ticket.roadside_provider, "callout_base_rate"))
+
+    if base_cost <= 0:
+        frappe.throw("No callout cost found on Provider PO or Roadside Provider rate card.")
+
+    sell_rate = round(base_cost * (1.0 + (flt(markup_percent) / 100.0)), 2)
+
+    item_code = "ROADSIDE-CLIENT-REBILL"
+    if not frappe.db.exists("Item", item_code):
+        ig = frappe.db.get_value("Item Group", {"is_group": 0}, "name") or "Services"
+        frappe.get_doc({
+            "doctype": "Item",
+            "item_code": item_code,
+            "item_name": "24/7 Roadside Assistance Callout Fee",
+            "item_group": ig,
+            "stock_uom": "Nos",
+            "is_stock_item": 0,
+        }).insert(ignore_permissions=True)
+
+    default_co = frappe.db.get_single_value("Global Defaults", "default_company")
+    reg_no = getattr(veh, "registration_number", None) or veh.name
+
+    si = frappe.new_doc("Sales Invoice")
+    if default_co:
+        si.company = default_co
+    si.customer = cust
+    si.posting_date = today()
+    if frappe.db.has_column("Sales Invoice", "custom_vehicle"):
+        si.custom_vehicle = veh.name
+    si.remarks = f"Roadside Assistance Callout ({ticket.name}) — Vehicle {reg_no}"
+
+    si.append("items", {
+        "item_code": item_code,
+        "item_name": f"Roadside Callout ({ticket.breakdown_category or 'Assistance'}) — {reg_no}",
+        "description": f"Ticket: {ticket.name} | Provider: {ticket.roadside_provider or 'Roadside'} | Location: {ticket.breakdown_location or 'N/A'}",
+        "qty": 1,
+        "rate": sell_rate,
+    })
+
+    default_tax = (
+        frappe.db.get_value("Sales Taxes and Charges Template", {"is_default": 1, "company": si.company}, "name")
+        or frappe.db.get_value("Sales Taxes and Charges Template", {"is_default": 1}, "name")
+    )
+    if default_tax:
+        si.taxes_and_charges = default_tax
+        si.set_taxes()
+
+    si.insert(ignore_permissions=True)
+    ticket.add_comment("Comment", text=f"<b>Customer Callout Invoice Created:</b> <b>{si.name}</b> (R {flt(si.grand_total):,.2f} Incl. VAT).")
+    frappe.db.commit()
+    return si.name

@@ -639,3 +639,30 @@ frappe.ui.form.on("HD Ticket", {
         });
     }
 });
+
+frappe.ui.form.on("HD Ticket", {
+    refresh(frm) {
+        if (!frm.is_new() && frm.doc.provider_po) {
+            frm.add_custom_button(__("Bill Callout to Customer (Sales Invoice)"), () => {
+                frappe.prompt(
+                    [{ label: __("Handling Markup %"), fieldname: "markup", fieldtype: "Float", default: 15, reqd: 1 }],
+                    (vals) => {
+                        frappe.call({
+                            method: "fleet_roadcall.dispatch.create_roadcall_customer_invoice",
+                            args: { ticket_name: frm.doc.name, markup_percent: vals.markup },
+                            freeze: true,
+                            callback(r) {
+                                if (r.message) {
+                                    frappe.show_alert({ message: __("Created Sales Invoice {0}", [r.message]), indicator: "green" });
+                                    frappe.set_route("Form", "Sales Invoice", r.message);
+                                }
+                            }
+                        });
+                    },
+                    __("Re-Bill 3rd-Party Callout to Client"),
+                    __("Create Sales Invoice")
+                );
+            }, __("Roadside Dispatch"));
+        }
+    }
+});
