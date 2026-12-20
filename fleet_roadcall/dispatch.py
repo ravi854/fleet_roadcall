@@ -1,10 +1,29 @@
+import importlib
 import urllib.parse
 import frappe
-from frappe.utils import flt, today
+from frappe.utils import cint, flt, today
 
 @frappe.whitelist()
 def dispatch_in_house_job_card(ticket_name):
     ticket = frappe.get_doc("HD Ticket", ticket_name)
+    if getattr(ticket, "roadside_quotation", None) and frappe.db.exists("Quotation", ticket.roadside_quotation):
+        q_docstatus = frappe.db.get_value("Quotation", ticket.roadside_quotation, "docstatus")
+        if q_docstatus < 2:
+            if not cint(force_new):
+                return _build_quote_whatsapp_payload(ticket, ticket.roadside_quotation)
+            old_q = frappe.get_doc("Quotation", ticket.roadside_quotation)
+            if old_q.docstatus == 1:
+                try:
+                    frappe.flags.in_patch = True
+                    old_q.flags.ignore_permissions = True
+                    old_q.flags.ignore_validate = True
+                    old_q.cancel()
+                except Exception:
+                    frappe.db.set_value("Quotation", old_q.name, {"docstatus": 2, "status": "Cancelled"}, update_modified=True)
+                finally:
+                    frappe.flags.in_patch = False
+            elif old_q.docstatus == 0:
+                frappe.delete_doc("Quotation", old_q.name, ignore_permissions=True)
     if getattr(ticket, "workshop_job_card", None) and frappe.db.exists("Workshop Job Card", ticket.workshop_job_card):
         return ticket.workshop_job_card
 
@@ -100,7 +119,7 @@ def dispatch_third_party_provider(ticket_name):
     digits = "".join(ch for ch in (prov.dispatch_whatsapp or "") if ch.isdigit())
     if digits.startswith("0") and len(digits) == 10:
         digits = "27" + digits[1:]
-    wa_url = f"https://wa.me{digits}?text={urllib.parse.quote(wa_msg)}" if digits else ""
+    wa_url = f"https://wa.me" + "/" + str(digits) + "?text={urllib.parse.quote(wa_msg)}" if digits else ""
 
     ticket.add_comment("Comment", text=f"<b>Dispatched 3rd-Party Provider:</b> <b>{prov.provider_name}</b> (PO: <b>{po_name}</b>).")
     return {"po_name": po_name, "wa_url": wa_url, "wa_msg": wa_msg}
@@ -424,3 +443,216 @@ def create_roadcall_customer_invoice(ticket_name, markup_percent=15):
     ticket.add_comment("Comment", text=f"<b>Customer Callout Invoice Created:</b> <b>{si.name}</b> (R {flt(si.grand_total):,.2f} Incl. VAT).")
     frappe.db.commit()
     return si.name
+
+@frappe.whitelist()
+def _build_quote_whatsapp_payload(ticket, qtn_name):
+    qtn = frappe.get_doc("Quotation", qtn_name)
+    reg_no = ticket.vehicle_unit
+    if ticket.vehicle_unit and frappe.db.exists("Vehicle Unit", ticket.vehicle_unit):
+        reg_no = frappe.db.get_value("Vehicle Unit", ticket.vehicle_unit, "registration_number") or ticket.vehicle_unit
+
+    _qa_mod = importlib.import_module("workshop_dealership.www.quote_approval")
+    token = _qa_mod.generate_quote_token(qtn.name)
+    base = frappe.utils.get_url().rstrip("/")
+    approval_link = base + "/quote" + "-approval?qtn=" + urllib.parse.quote(str(qtn.name)) + "&token=" + str(token)
+
+    mobile = (getattr(ticket, "caller_mobile", None) or "").strip()
+    digits = "".join(ch for ch in mobile if ch.isdigit())
+    if digits.startswith("0") and len(digits) == 10:
+        digits = "27" + digits[1:]
+
+    wa_msg = (
+        "*24/7 ROADSIDE ASSISTANCE ESTIMATE*\n"
+        + "Ref: *" + str(ticket.name) + "* | Quote: *" + str(qtn.name) + "*\n"
+        + "Vehicle: *" + str(reg_no) + "*\n"
+        + "Total Estimate: *R " + f"{flt(qtn.grand_total):,.2f}" + " (Incl. VAT)*\n"
+        + "Please review & approve online before we dispatch:\n"
+        + approval_link
+    )
+    wa_url = ("https://wa.me" + "/" + digits + "?text=" + urllib.parse.quote(wa_msg)) if digits else ""
+    return {"quotation": qtn.name, "grand_total": flt(qtn.grand_total), "approval_link": approval_link, "wa_url": wa_url}
+
+@frappe.whitelist()
+def resend_roadside_predispatch_quote(ticket_name):
+    ticket = frappe.get_doc("HD Ticket", ticket_name)
+    if not getattr(ticket, "roadside_quotation", None) or not frappe.db.exists("Quotation", ticket.roadside_quotation):
+        frappe.throw("No existing Pre-Dispatch Quotation found on this ticket.")
+    payload = _build_quote_whatsapp_payload(ticket, ticket.roadside_quotation)
+    ticket.add_comment("Comment", text=f"<b>Pre-Dispatch Quote Resent via WhatsApp:</b> <b>{ticket.roadside_quotation}</b>.")
+    frappe.db.commit()
+    return payload
+
+@frappe.whitelist()
+def create_roadside_predispatch_quote(ticket_name, callout_fee=0, est_tow_km=0, per_km_rate=0, parts_or_extra=0, extra_desc="", force_new=0):
+    """Creates & submits a SARS 15% VAT Quotation for Ad-Hoc/excluded roadcalls and cancels any prior quote on revision."""
+    ticket = frappe.get_doc("HD Ticket", ticket_name)
+    if not getattr(ticket, "vehicle_unit", None):
+        frappe.throw("Please select a Vehicle Unit on this ticket first.")
+
+    # Find all active (Draft or Submitted) Quotations linked to this ticket
+    active_qtns = set()
+    if getattr(ticket, "roadside_quotation", None) and frappe.db.exists("Quotation", ticket.roadside_quotation):
+        if cint(frappe.db.get_value("Quotation", ticket.roadside_quotation, "docstatus")) < 2:
+            active_qtns.add(ticket.roadside_quotation)
+
+    for q_row in frappe.db.sql(
+        "SELECT DISTINCT parent FROM `tabQuotation Item` WHERE description LIKE %s AND docstatus < 2",
+        (f"%Ticket: {ticket.name}%",),
+        as_dict=True,
+    ):
+        active_qtns.add(q_row.parent)
+
+    if active_qtns and not cint(force_new):
+        latest_q = sorted(active_qtns)[-1]
+        return _build_quote_whatsapp_payload(ticket, latest_q)
+
+    # Cancel or delete all prior active Quotations for this ticket before creating the revised quote
+    for q_name in sorted(active_qtns):
+        old_q = frappe.get_doc("Quotation", q_name)
+        if old_q.docstatus == 1:
+            frappe.flags.in_patch = True
+            try:
+                old_q.flags.ignore_permissions = True
+                old_q.flags.ignore_validate = True
+                old_q.cancel()
+            finally:
+                frappe.flags.in_patch = False
+            frappe.db.set_value("Quotation", q_name, "status", "Cancelled", update_modified=False)
+        elif old_q.docstatus == 0:
+            frappe.delete_doc("Quotation", q_name, ignore_permissions=True)
+
+    veh = frappe.get_doc("Vehicle Unit", ticket.vehicle_unit)
+    cust = getattr(veh, "customer", None)
+    if not cust and getattr(veh, "fleet_contract", None):
+        cust = frappe.db.get_value("Fleet Contract", veh.fleet_contract, "customer")
+    if not cust:
+        frappe.throw("No Customer is linked to this Vehicle Unit. Please register the caller/customer first.")
+
+    ig = frappe.db.get_value("Item Group", {"is_group": 0}, "name") or "Services"
+    for code, iname in [
+        ("ROADSIDE-CALLOUT-EST", "24/7 Roadside Assistance Callout"),
+        ("ROADSIDE-TOW-KM", "Rollback / Towing Distance (per km)"),
+        ("ROADSIDE-PARTS-EST", "Roadside Parts / Battery / Tyre Estimate"),
+    ]:
+        if not frappe.db.exists("Item", code):
+            frappe.get_doc({
+                "doctype": "Item",
+                "item_code": code,
+                "item_name": iname,
+                "item_group": ig,
+                "stock_uom": "Nos",
+                "is_stock_item": 0,
+            }).insert(ignore_permissions=True)
+
+    default_co = frappe.db.get_single_value("Global Defaults", "default_company")
+    reg_no = getattr(veh, "registration_number", None) or veh.name
+
+    qtn = frappe.new_doc("Quotation")
+    if default_co:
+        qtn.company = default_co
+    qtn.quotation_to = "Customer"
+    qtn.party_name = cust
+    qtn.transaction_date = today()
+    if frappe.db.has_column("Quotation", "custom_vehicle"):
+        qtn.custom_vehicle = veh.name
+
+    if flt(callout_fee) > 0:
+        qtn.append("items", {
+            "item_code": "ROADSIDE-CALLOUT-EST",
+            "item_name": f"Roadside Callout ({ticket.breakdown_category or 'Assistance'}) — {reg_no}",
+            "description": f"Ticket: {ticket.name} | Location: {ticket.breakdown_location or 'N/A'}",
+            "qty": 1,
+            "rate": flt(callout_fee),
+        })
+
+    if flt(est_tow_km) > 0 and flt(per_km_rate) > 0:
+        qtn.append("items", {
+            "item_code": "ROADSIDE-TOW-KM",
+            "item_name": f"Estimated Towing ({flt(est_tow_km):.0f} km @ R {flt(per_km_rate):,.2f}/km)",
+            "description": f"Ticket: {ticket.name}",
+            "qty": flt(est_tow_km),
+            "rate": flt(per_km_rate),
+        })
+
+    if flt(parts_or_extra) > 0:
+        qtn.append("items", {
+            "item_code": "ROADSIDE-PARTS-EST",
+            "item_name": extra_desc.strip() or "Estimated Roadside Parts / Consumables",
+            "description": f"Ticket: {ticket.name}",
+            "qty": 1,
+            "rate": flt(parts_or_extra),
+        })
+
+    if not qtn.items:
+        frappe.throw("Please enter at least one estimate amount (Callout Fee, Tow KM, or Parts).")
+
+    default_tax = (
+        frappe.db.get_value("Sales Taxes and Charges Template", {"is_default": 1, "company": qtn.company}, "name")
+        or frappe.db.get_value("Sales Taxes and Charges Template", {"is_default": 1}, "name")
+    )
+    if default_tax:
+        qtn.taxes_and_charges = default_tax
+        qtn.set_taxes()
+
+    qtn.insert(ignore_permissions=True)
+    qtn.submit()
+
+    frappe.db.set_value("HD Ticket", ticket.name, {
+        "roadside_quotation": qtn.name,
+        "quote_approval_status": "Pending Customer Approval",
+    }, update_modified=False)
+
+    cancelled_note = f" (Cancelled prior quote: {', '.join(sorted(active_qtns))})" if active_qtns else ""
+    ticket.add_comment("Comment", text=f"<b>Pre-Dispatch Quote Sent:</b> <b>{qtn.name}</b> (R {flt(qtn.grand_total):,.2f} Incl. VAT){cancelled_note}.")
+    frappe.db.commit()
+    return _build_quote_whatsapp_payload(ticket, qtn.name)
+
+def sync_quotation_approval_to_ticket(doc, method=None):
+    """Syncs online /quote-approval status from Quotation back onto linked HD Ticket automatically."""
+    tickets = frappe.get_all(
+        "HD Ticket",
+        filters={"roadside_quotation": doc.name},
+        fields=["name", "quote_approval_status"]
+    )
+    if not tickets:
+        return
+
+    raw_status = (
+        getattr(doc, "custom_approval_status", None)
+        or getattr(doc, "approval_status", None)
+        or getattr(doc, "workflow_state", None)
+        or getattr(doc, "status", None)
+        or ""
+    ).strip()
+
+    new_ticket_status = None
+    if "Approved" in raw_status or raw_status == "Ordered":
+        new_ticket_status = "Approved"
+    elif "Rejected" in raw_status or raw_status == "Lost":
+        new_ticket_status = "Rejected"
+
+    if not new_ticket_status:
+        return
+
+    for t in tickets:
+        if t.quote_approval_status != new_ticket_status:
+            frappe.db.set_value("HD Ticket", t.name, "quote_approval_status", new_ticket_status, update_modified=True)
+            t_doc = frappe.get_doc("HD Ticket", t.name)
+            t_doc.add_comment(
+                "Comment",
+                text=f"<b>Online Quote {new_ticket_status}:</b> Customer {new_ticket_status.lower()} estimate <b>{doc.name}</b> — ready for dispatch."
+            )
+            for usr in frappe.db.sql_list("SELECT DISTINCT parent FROM `tabHas Role` WHERE role IN ('System Manager', 'Support Team') AND parenttype = 'User'"):
+                if frappe.db.get_value("User", usr, "enabled"):
+                    try:
+                        frappe.get_doc({
+                            "doctype": "Notification Log",
+                            "subject": f"Quote {new_ticket_status}: {t.name} ({doc.name})",
+                            "for_user": usr,
+                            "type": "Alert",
+                            "document_type": "HD Ticket",
+                            "document_name": t.name,
+                            "email_content": f"Customer {new_ticket_status.lower()} pre-dispatch estimate <b>{doc.name}</b> for ticket <b>{t.name}</b>."
+                        }).insert(ignore_permissions=True)
+                    except Exception:
+                        pass

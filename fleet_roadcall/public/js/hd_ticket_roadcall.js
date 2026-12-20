@@ -666,3 +666,83 @@ frappe.ui.form.on("HD Ticket", {
         }
     }
 });
+
+frappe.ui.form.on("HD Ticket", {
+    refresh(frm) {
+        if (frm.is_new()) return;
+
+        const openNewQuotePrompt = (forceNew = 0) => {
+            frappe.prompt(
+                [
+                    { label: __("Callout Base Fee (Excl. VAT)"), fieldname: "callout_fee", fieldtype: "Currency", default: 850, reqd: 1 },
+                    { label: __("Estimated Tow Distance (km)"), fieldname: "est_tow_km", fieldtype: "Float", default: 0 },
+                    { label: __("Per KM Tow Rate (Excl. VAT)"), fieldname: "per_km_rate", fieldtype: "Currency", default: 28 },
+                    { label: __("Parts / Battery / Tyre Estimate (Excl. VAT)"), fieldname: "parts_or_extra", fieldtype: "Currency", default: 0 },
+                    { label: __("Parts / Extra Description"), fieldname: "extra_desc", fieldtype: "Data" }
+                ],
+                (vals) => {
+                    frappe.call({
+                        method: "fleet_roadcall.dispatch.create_roadside_predispatch_quote",
+                        args: {
+                            ticket_name: frm.doc.name,
+                            callout_fee: vals.callout_fee,
+                            est_tow_km: vals.est_tow_km,
+                            per_km_rate: vals.per_km_rate,
+                            parts_or_extra: vals.parts_or_extra,
+                            extra_desc: vals.extra_desc,
+                            force_new: forceNew
+                        },
+                        freeze: true,
+                        callback(r) {
+                            const res = r.message || {};
+                            if (res.quotation) {
+                                frappe.show_alert({ message: __("Quote {0} created (R {1} Incl. VAT)", [res.quotation, res.grand_total]), indicator: "green" });
+                                frm.reload_doc();
+                                if (res.wa_url) window.open(res.wa_url, "_blank");
+                            }
+                        }
+                    });
+                },
+                __("Create & Send Pre-Dispatch Roadside Estimate"),
+                __("Submit Quote & Open WhatsApp")
+            );
+        };
+
+        frm.add_custom_button(__("Send Pre-Dispatch Quote (WhatsApp)"), () => {
+            if (frm.doc.roadside_quotation) {
+                let d = new frappe.ui.Dialog({
+                    title: __("Pre-Dispatch Quote Already Exists"),
+                    fields: [
+                        {
+                            fieldtype: "HTML",
+                            fieldname: "msg_html",
+                            options: `<p>Quotation <b>${frappe.utils.escape_html(frm.doc.roadside_quotation)}</b> (Status: <b>${frappe.utils.escape_html(frm.doc.quote_approval_status || "Pending")}</b>) is already created for this ticket.</p><p>Would you like to <b>resend the existing quote</b> via WhatsApp or create a <b>revised new quote</b>?</p>`
+                        }
+                    ],
+                    primary_action_label: __("Resend Existing Quote (WhatsApp)"),
+                    primary_action() {
+                        d.hide();
+                        frappe.call({
+                            method: "fleet_roadcall.dispatch.resend_roadside_predispatch_quote",
+                            args: { ticket_name: frm.doc.name },
+                            freeze: true,
+                            callback(r) {
+                                const res = r.message || {};
+                                frappe.show_alert({ message: __("Resending Quote {0} on WhatsApp", [res.quotation]), indicator: "green" });
+                                if (res.wa_url) window.open(res.wa_url, "_blank");
+                            }
+                        });
+                    },
+                    secondary_action_label: __("Create Revised New Quote"),
+                    secondary_action() {
+                        d.hide();
+                        openNewQuotePrompt(1);
+                    }
+                });
+                d.show();
+            } else {
+                openNewQuotePrompt(0);
+            }
+        }, __("Roadside Dispatch"));
+    }
+});

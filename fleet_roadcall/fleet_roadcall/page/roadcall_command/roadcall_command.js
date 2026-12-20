@@ -143,6 +143,7 @@ frappe.pages["roadcall-command"].on_page_load = function (wrapper) {
                                     <div style="font-size:12px;">
                                         ${t.workshop_job_card ? `<a href="/desk/workshop-job-card/${encodeURIComponent(t.workshop_job_card)}" class="badge" style="background:#dbeafe;color:#1e40af;text-decoration:none;">Job Card: ${t.workshop_job_card} (${t.job_card_status || ""})</a>` : ""}
                                         ${t.provider_po ? `<a href="/desk/purchase-order/${encodeURIComponent(t.provider_po)}" class="badge" style="background:#fef3c7;color:#92400e;text-decoration:none;">3rd-Party PO: ${t.provider_po} (${frappe.utils.escape_html(t.roadside_provider || "")})</a>` : ""}
+                                        ${t.roadside_quotation ? `<a href="/desk/quotation/${encodeURIComponent(t.roadside_quotation)}" class="badge" style="background:${t.quote_approval_status === 'Approved' ? '#dcfce7' : '#fef3c7'};color:${t.quote_approval_status === 'Approved' ? '#166534' : '#92400e'};text-decoration:none;margin-right:4px;">Quote ${t.roadside_quotation}: ${frappe.utils.escape_html(t.quote_approval_status || 'Pending')}</a>` : ""}
                                         ${(!t.workshop_job_card && !t.provider_po) ? `<span class="text-danger" style="font-weight:700;">Awaiting Dispatch</span>` : ""}
                                     </div>
                                     <div style="display:flex;gap:6px;">

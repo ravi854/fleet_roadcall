@@ -19,6 +19,8 @@ def get_command_dashboard_data(status_filter="Open"):
             v.make,
             v.model,
             t.contract_type,
+            t.roadside_quotation,
+            t.quote_approval_status,
             t.caller_name,
             t.caller_mobile,
             t.breakdown_category,

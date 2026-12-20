@@ -56,6 +56,10 @@ scheduler_events = {
 }
 
 doc_events = {
+    "Quotation": {
+        "on_update": "fleet_roadcall.dispatch.sync_quotation_approval_to_ticket",
+        "on_update_after_submit": "fleet_roadcall.dispatch.sync_quotation_approval_to_ticket"
+    },
     "Customer": {
         "after_insert": "fleet_roadcall.customer_sync.sync_erp_customer_to_hd",
         "on_update": "fleet_roadcall.customer_sync.sync_erp_customer_to_hd"
