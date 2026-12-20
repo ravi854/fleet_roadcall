@@ -56,6 +56,9 @@ scheduler_events = {
 }
 
 doc_events = {
+    "Workshop Settings": {
+        "on_update": "fleet_roadcall.dispatch.recalculate_open_tickets_on_depot_change"
+    },
     "Quotation": {
         "on_update": "fleet_roadcall.dispatch.sync_quotation_approval_to_ticket",
         "on_update_after_submit": "fleet_roadcall.dispatch.sync_quotation_approval_to_ticket"
@@ -98,4 +101,8 @@ add_to_apps_screen = [
         "route": "/desk/roadcall-command",
         "has_permission": "fleet_roadcall.dispatch.has_app_permission",
     }
+]
+
+website_route_rules = [
+    {"from_route": "/roadside-sos", "to_route": "roadside_sos"},
 ]

@@ -656,3 +656,129 @@ def sync_quotation_approval_to_ticket(doc, method=None):
                         }).insert(ignore_permissions=True)
                     except Exception:
                         pass
+
+def _get_depot_coords():
+    lat = -26.152000
+    lng = 27.858000
+    addr = "Witpoortjie, Roodepoort, South Africa"
+    if frappe.db.exists("DocType", "Workshop Settings"):
+        d_lat = frappe.db.get_single_value("Workshop Settings", "depot_latitude")
+        d_lng = frappe.db.get_single_value("Workshop Settings", "depot_longitude")
+        d_addr = frappe.db.get_single_value("Workshop Settings", "depot_address")
+        if d_lat and d_lng:
+            lat = flt(d_lat)
+            lng = flt(d_lng)
+        if d_addr:
+            addr = d_addr
+    return lat, lng, addr
+
+def _calc_road_distance_and_eta(lat1, lng1, lat2, lng2):
+    """Calculates road distance (km) & travel time (mins) via OSRM with Haversine road-factor fallback."""
+    import math, requests
+    try:
+        url = "http://project-osrm.org" + f"/route/v1/driving/{lng1},{lat1};{lng2},{lat2}?overview=false"
+        resp = requests.get(url, timeout=4)
+        if resp.status_code == 200:
+            data = resp.json()
+            routes = data.get("routes") or []
+            if routes:
+                dist_km = round(flt(routes[0]["distance"]) / 1000.0, 1)
+                dur_mins = max(1, round(flt(routes[0]["duration"]) / 60.0))
+                return dist_km, dur_mins
+    except Exception:
+        pass
+
+    # Fallback: Haversine * 1.28 SA road winding factor at 65 km/h avg speed
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    crow_km = 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    road_km = round(crow_km * 1.28, 1)
+    mins = max(5, round((road_km / 65.0) * 60.0))
+    return road_km, mins
+
+@frappe.whitelist()
+def update_ticket_gps_and_distance(ticket_name, latitude, longitude):
+    lat = flt(latitude)
+    lng = flt(longitude)
+    if not lat or not lng:
+        return {}
+    d_lat, d_lng, _ = _get_depot_coords()
+    dist_km, eta_mins = _calc_road_distance_and_eta(d_lat, d_lng, lat, lng)
+    frappe.db.set_value("HD Ticket", ticket_name, {
+        "breakdown_latitude": lat,
+        "breakdown_longitude": lng,
+        "distance_from_depot_km": dist_km,
+        "estimated_travel_mins": eta_mins,
+    }, update_modified=False)
+    return {"latitude": lat, "longitude": lng, "distance_km": dist_km, "eta_mins": eta_mins}
+
+@frappe.whitelist()
+def plan_rescue_trip_from_ticket(ticket_name, rescue_vehicle_unit=None, driver_employee=None):
+    """Creates an En Route Fleet Trip from Control Room / Depot to the breakdown GPS pin."""
+    ticket = frappe.get_doc("HD Ticket", ticket_name)
+    lat = flt(getattr(ticket, "breakdown_latitude", 0))
+    lng = flt(getattr(ticket, "breakdown_longitude", 0))
+    if not lat or not lng:
+        frappe.throw("No GPS coordinates are saved on this ticket yet.")
+
+    veh_unit = (rescue_vehicle_unit or getattr(ticket, "vehicle_unit", None) or "").strip()
+    if not veh_unit or not frappe.db.exists("Vehicle Unit", veh_unit):
+        frappe.throw("Please select a Service Van / Rescue Vehicle Unit.")
+
+    d_lat, d_lng, d_addr = _get_depot_coords()
+    dist_km, eta_mins = _calc_road_distance_and_eta(d_lat, d_lng, lat, lng)
+    default_co = frappe.db.get_single_value("Global Defaults", "default_company")
+    stranded_reg = ticket.vehicle_unit or ticket.unlisted_reg_no or ticket.name
+
+    trip = frappe.get_doc({
+        "doctype": "Fleet Trip",
+        "company": default_co,
+        "vehicle_unit": veh_unit,
+        "driver": driver_employee or None,
+        "trip_date": today(),
+        "trip_status": "En Route",
+        "route": f"Rescue Dispatch: {d_addr} -> {stranded_reg} ({ticket.breakdown_location or f'{lat:.5f},{lng:.5f}'})"[:140],
+        "origin_lat": d_lat,
+        "origin_lng": d_lng,
+        "dest_lat": lat,
+        "dest_lng": lng,
+        "current_lat": d_lat,
+        "current_lng": d_lng,
+        "optimized_distance_km": dist_km,
+        "notes": f"Linked to Roadcall Ticket {ticket.name} | Est. Travel: {eta_mins} mins",
+    })
+    trip.insert(ignore_permissions=True)
+
+    frappe.db.set_value("HD Ticket", ticket.name, "rescue_fleet_trip", trip.name, update_modified=True)
+    nav_url = "https://google.com" + f"/maps/dir/?api=1&origin={d_lat},{d_lng}&destination={lat},{lng}&travelmode=driving"
+    ticket.add_comment(
+        "Comment",
+        text=f"<b>Rescue Fleet Trip Planned:</b> <b><a href='/desk/fleet-trip/{trip.name}'>{trip.name}</a></b> ({dist_km} km, ~{eta_mins} mins) — <a href='{nav_url}' target='_blank'>Open Google Maps Route</a>."
+    )
+    frappe.db.commit()
+    return {"trip": trip.name, "distance_km": dist_km, "eta_mins": eta_mins, "nav_url": nav_url}
+
+def recalculate_open_tickets_on_depot_change(doc, method=None):
+    """Recalculates distance_from_depot_km & estimated_travel_mins on all open GPS tickets when Depot GPS changes."""
+    d_lat = flt(getattr(doc, "depot_latitude", 0))
+    d_lng = flt(getattr(doc, "depot_longitude", 0))
+    if not d_lat or not d_lng:
+        return
+
+    open_gps_tickets = frappe.db.sql("""
+        SELECT name, breakdown_latitude, breakdown_longitude
+        FROM `tabHD Ticket`
+        WHERE status NOT IN ('Closed', 'Resolved')
+          AND COALESCE(breakdown_latitude, 0) != 0
+          AND COALESCE(breakdown_longitude, 0) != 0
+    """, as_dict=True)
+
+    for tk in open_gps_tickets:
+        dist_km, eta_mins = _calc_road_distance_and_eta(d_lat, d_lng, flt(tk.breakdown_latitude), flt(tk.breakdown_longitude))
+        frappe.db.set_value("HD Ticket", tk.name, {
+            "distance_from_depot_km": dist_km,
+            "estimated_travel_mins": eta_mins,
+        }, update_modified=False)

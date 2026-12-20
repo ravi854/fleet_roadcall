@@ -746,3 +746,65 @@ frappe.ui.form.on("HD Ticket", {
         }, __("Roadside Dispatch"));
     }
 });
+
+frappe.ui.form.on("HD Ticket", {
+    refresh(frm) {
+        if (frm.is_new()) return;
+
+        if (frm.doc.breakdown_latitude && frm.doc.breakdown_longitude) {
+            const distLbl = frm.doc.distance_from_depot_km
+                ? `${frm.doc.distance_from_depot_km} km (~${frm.doc.estimated_travel_mins || 0} mins from Depot)`
+                : "GPS Pin Attached";
+            frm.dashboard.add_comment(
+                __("Breakdown GPS Location: <b>{0}</b> &bull; <a href='https://google.com/maps?q={1},{2}' target='_blank'>View Pin</a>", [distLbl, frm.doc.breakdown_latitude, frm.doc.breakdown_longitude]),
+                "blue",
+                true
+            );
+
+            frm.add_custom_button(__("Plan Rescue Trip (GPS Route)"), () => {
+                frappe.prompt(
+                    [
+                        {
+                            label: __("Select Service Van / Rescue Vehicle"),
+                            fieldname: "rescue_vehicle",
+                            fieldtype: "Link",
+                            options: "Vehicle Unit",
+                            default: frm.doc.vehicle_unit,
+                            reqd: 1
+                        },
+                        {
+                            label: __("Assigned Driver / Technician (Optional)"),
+                            fieldname: "driver",
+                            fieldtype: "Link",
+                            options: "Employee"
+                        }
+                    ],
+                    (vals) => {
+                        frappe.call({
+                            method: "fleet_roadcall.dispatch.plan_rescue_trip_from_ticket",
+                            args: {
+                                ticket_name: frm.doc.name,
+                                rescue_vehicle_unit: vals.rescue_vehicle,
+                                driver_employee: vals.driver
+                            },
+                            freeze: true,
+                            callback(r) {
+                                const res = r.message || {};
+                                if (res.trip) {
+                                    frappe.show_alert({
+                                        message: __("Rescue Trip {0} planned ({1} km, ~{2} mins)", [res.trip, res.distance_km, res.eta_mins]),
+                                        indicator: "green"
+                                    });
+                                    frm.reload_doc();
+                                    if (res.nav_url) window.open(res.nav_url, "_blank");
+                                }
+                            }
+                        });
+                    },
+                    __("Plan Rescue / Recovery Trip from Depot"),
+                    __("Create Trip & Open Route")
+                );
+            }, __("Roadside Dispatch"));
+        }
+    }
+});

@@ -1,0 +1,257 @@
+{% extends "templates/web.html" %}
+{% block title %}24/7 Roadside Assistance SOS — {{ company_name }}{% endblock %}
+
+{% block page_content %}
+<style>
+    .sos-shell { max-width: 500px; margin: 16px auto 36px auto; padding: 0 12px; font-family: system-ui, -apple-system, sans-serif; }
+    .sos-hero { background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%); color: #fff; border-radius: 14px 14px 0 0; padding: 20px; text-align: center; }
+    .sos-body { background: #fff; border: 1px solid #cbd5e1; border-top: none; border-radius: 0 0 14px 14px; padding: 20px; box-shadow: 0 8px 24px rgba(15,23,42,0.08); }
+    .sos-lbl { display: block; font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 5px; }
+    .sos-inp { width: 100%; height: 46px; font-size: 16px; border: 1.5px solid #cbd5e1; border-radius: 9px; padding: 8px 12px; box-sizing: border-box; }
+    .sos-inp:focus { border-color: #dc2626; outline: none; }
+    .sos-grp { margin-bottom: 14px; }
+    .sos-gps-btn { width: 100%; height: 46px; border-radius: 9px; border: 1.5px dashed #0284c7; background: #f0f9ff; color: #0369a1; font-weight: 800; font-size: 14px; cursor: pointer; }
+    .sos-submit-btn { width: 100%; height: 52px; border-radius: 10px; border: none; background: #dc2626; color: #fff; font-size: 16px; font-weight: 900; letter-spacing: 0.4px; cursor: pointer; box-shadow: 0 4px 12px rgba(220,38,38,0.35); }
+    .sos-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+</style>
+
+<div class="sos-shell">
+    <div class="sos-hero">
+        <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:1px;opacity:0.9;font-weight:700;">24/7 Emergency Breakdown Dispatch</div>
+        <h2 style="margin:4px 0;font-size:22px;font-weight:900;color:#fff;">{{ company_name }}</h2>
+        <div style="font-size:13px;opacity:0.95;">Can't call? Request immediate roadside assistance with your live GPS pin below.</div>
+    </div>
+
+    <div class="sos-body">
+        <!-- Intake Form View -->
+        <div id="sos-form-view" {% if track_ticket %}style="display:none;"{% endif %}>
+            <div class="sos-grp">
+                <label class="sos-lbl">1. Vehicle Registration No. or VIN *</label>
+                <div style="display:flex;gap:8px;">
+                    <input type="text" id="sos-reg" class="sos-inp" value="{{ prefill_reg }}" placeholder="e.g. AB23YCGP" style="text-transform:uppercase;font-weight:800;">
+                    <button type="button" id="sos-btn-lookup" style="height:46px;padding:0 14px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:700;cursor:pointer;">Check</button>
+                </div>
+                <div id="sos-veh-banner" style="margin-top:6px;font-size:12.5px;"></div>
+            </div>
+
+            <div class="sos-grp">
+                <label class="sos-lbl">2. What Happened? *</label>
+                <select id="sos-category" class="sos-inp">
+                    <option>Mechanical Breakdown</option>
+                    <option>Rollback / Towing Required</option>
+                    <option>Tyre / Puncture</option>
+                    <option>Battery / Jump Start</option>
+                    <option>Accident / Recovery</option>
+                    <option>Out of Fuel / Locksmith</option>
+                </select>
+            </div>
+
+            <div class="sos-grp">
+                <label class="sos-lbl">3. Your Live Location &amp; Landmark *</label>
+                <button type="button" id="sos-btn-gps" class="sos-gps-btn" style="margin-bottom:8px;">
+                    Tap to Attach My Exact Phone GPS Pin
+                </button>
+                <input type="hidden" id="sos-lat">
+                <input type="hidden" id="sos-lng">
+                <input type="text" id="sos-location" class="sos-inp" placeholder="Highway, Off-ramp, Suburb or Landmark">
+            </div>
+
+            <div class="sos-grp">
+                <label class="sos-lbl">4. Your Full Name *</label>
+                <input type="text" id="sos-name" class="sos-inp" placeholder="Driver / Caller Full Name">
+            </div>
+
+            <div class="sos-grp">
+                <label class="sos-lbl">5. Your Cell / WhatsApp Number *</label>
+                <input type="tel" id="sos-mobile" class="sos-inp" placeholder="e.g. 0821234567">
+            </div>
+
+            <div class="sos-grp" id="sos-model-grp">
+                <label class="sos-lbl">Vehicle Make &amp; Model (Optional)</label>
+                <input type="text" id="sos-model" class="sos-inp" placeholder="e.g. Toyota Hilux / Isuzu NPR">
+            </div>
+
+            <div class="sos-grp">
+                <label class="sos-lbl">Brief Fault Description (Optional)</label>
+                <input type="text" id="sos-notes" class="sos-inp" placeholder="e.g. Engine overheating, front left tyre burst">
+            </div>
+
+            <button type="button" id="sos-btn-submit" class="sos-submit-btn">
+                SEND ROADSIDE SOS NOW
+            </button>
+
+            {% if emergency_phone %}
+            <div style="text-align:center;margin-top:14px;font-size:13px;color:#475569;">
+                Prefer to call? <a href="tel:{{ emergency_phone }}" style="font-weight:800;color:#0f172a;">Call 24/7 Control Room ({{ emergency_phone }})</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Live Ticket Status View -->
+        <div id="sos-status-view" {% if not track_ticket %}style="display:none;"{% endif %}>
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:16px;text-align:center;margin-bottom:14px;">
+                <div style="font-size:12px;font-weight:800;color:#166534;text-transform:uppercase;">Roadside SOS Logged</div>
+                <h3 id="st-ticket-id" style="margin:4px 0;font-size:22px;font-weight:900;color:#0f172a;">{{ track_ticket }}</h3>
+                <span id="st-badge" class="sos-badge" style="background:#dcfce7;color:#166534;">Received by Control Room</span>
+            </div>
+
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;font-size:13.5px;line-height:1.6;">
+                <div><b>Vehicle:</b> <span id="st-vehicle">-</span></div>
+                <div><b>Issue:</b> <span id="st-category">-</span></div>
+                <div><b>Location:</b> <span id="st-location">-</span></div>
+                <div style="margin-top:8px;padding-top:8px;border-top:1px solid #cbd5e1;">
+                    <b>Live Dispatch Status:</b><br>
+                    <span id="st-dispatch" style="font-weight:800;color:#0284c7;">Control Room Reviewing</span>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:14px;">
+                <button type="button" id="st-btn-refresh" style="flex:1;height:44px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font-weight:700;cursor:pointer;">Refresh Status</button>
+                <a href="/roadside-sos" style="flex:1;height:44px;line-height:44px;text-align:center;border-radius:9px;background:#0f172a;color:#fff;font-weight:700;text-decoration:none;">New Request</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const regInp = document.getElementById("sos-reg");
+    const banner = document.getElementById("sos-veh-banner");
+
+    const lookupVehicle = () => {
+        const val = (regInp.value || "").trim();
+        if (!val) return;
+        banner.innerHTML = `<span style="color:#64748b;">Checking fleet &amp; vehicle records...</span>`;
+        frappe.call({
+            method: "fleet_roadcall.www.roadside_sos.guest_lookup_vehicle",
+            args: { reg_or_vin: val },
+            callback(r) {
+                const res = r.message || {};
+                if (res.found) {
+                    const cov = res.contract_type || "Ad-Hoc / Spot Rate";
+                    const isFml = cov.includes("FML");
+                    banner.innerHTML = `<span class="sos-badge" style="background:${isFml ? '#dcfce7' : '#e0f2fe'};color:${isFml ? '#166534' : '#075985'};">${res.make_model || res.registration_number} &bull; ${cov}</span>`;
+                    if (res.make_model && !document.getElementById("sos-model").value) document.getElementById("sos-model").value = res.make_model;
+                    if (res.caller_name && !document.getElementById("sos-name").value) document.getElementById("sos-name").value = res.caller_name;
+                    if (res.caller_mobile && !document.getElementById("sos-mobile").value) document.getElementById("sos-mobile").value = res.caller_mobile;
+                    if (res.open_ticket && res.open_ticket.name) {
+                        banner.innerHTML += `<div style="color:#dc2626;font-weight:700;margin-top:4px;">Active ticket ${res.open_ticket.name} is already open for this vehicle. <a href="/roadside-sos?ticket=${encodeURIComponent(res.open_ticket.name)}">Track Status &rarr;</a></div>`;
+                    }
+                } else {
+                    banner.innerHTML = `<span style="color:#92400e;font-weight:600;">New / Walk-in vehicle — please fill in your name &amp; mobile below.</span>`;
+                }
+            }
+        });
+    };
+
+    document.getElementById("sos-btn-lookup")?.addEventListener("click", lookupVehicle);
+    regInp?.addEventListener("blur", lookupVehicle);
+    if (regInp && regInp.value) lookupVehicle();
+
+    // Capture Phone GPS Pin
+    document.getElementById("sos-btn-gps")?.addEventListener("click", function () {
+        const btn = this;
+        if (!navigator.geolocation) {
+            alert("GPS is not supported by this browser. Please type your highway or landmark.");
+            return;
+        }
+        btn.textContent = "Locating your phone GPS...";
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const lat = pos.coords.latitude.toFixed(6);
+                const lng = pos.coords.longitude.toFixed(6);
+                document.getElementById("sos-lat").value = lat;
+                document.getElementById("sos-lng").value = lng;
+                btn.style.background = "#dcfce7";
+                btn.style.borderColor = "#16a34a";
+                btn.style.color = "#166534";
+                btn.textContent = `GPS Pin Attached (${lat}, ${lng})`;
+            },
+            () => {
+                btn.textContent = "GPS Blocked — Please Type Landmark Below";
+            },
+            { enableHighAccuracy: true, timeout: 9000 }
+        );
+    });
+
+    // Submit SOS Ticket
+    document.getElementById("sos-btn-submit")?.addEventListener("click", function () {
+        const btn = this;
+        const reg = (document.getElementById("sos-reg").value || "").trim();
+        const name = (document.getElementById("sos-name").value || "").trim();
+        const mobile = (document.getElementById("sos-mobile").value || "").trim();
+        const cat = document.getElementById("sos-category").value;
+        const loc = (document.getElementById("sos-location").value || "").trim();
+        const lat = document.getElementById("sos-lat").value;
+        const lng = document.getElementById("sos-lng").value;
+        const model = (document.getElementById("sos-model").value || "").trim();
+        const notes = (document.getElementById("sos-notes").value || "").trim();
+
+        if (!reg || !name || !mobile) {
+            alert("Please enter Vehicle Registration No., Your Name, and Your Mobile Number.");
+            return;
+        }
+        if (!loc && (!lat || !lng)) {
+            alert("Please tap 'Attach My Exact Phone GPS Pin' or type your highway/landmark location.");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Sending SOS to Control Room...";
+        frappe.call({
+            method: "fleet_roadcall.www.roadside_sos.guest_submit_sos_ticket",
+            args: {
+                reg_no: reg,
+                caller_name: name,
+                caller_mobile: mobile,
+                breakdown_category: cat,
+                breakdown_location: loc,
+                make_model: model,
+                fault_notes: notes,
+                latitude: lat,
+                longitude: lng
+            },
+            callback(r) {
+                const res = r.message || {};
+                if (res.ticket) {
+                    window.location.href = `/roadside-sos?ticket=${encodeURIComponent(res.ticket)}`;
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = "SEND ROADSIDE SOS NOW";
+                }
+            },
+            error() {
+                btn.disabled = false;
+                btn.textContent = "SEND ROADSIDE SOS NOW";
+            }
+        });
+    });
+
+    // Live Ticket Status Polling
+    const trackId = "{{ track_ticket }}";
+    const loadTicketStatus = () => {
+        if (!trackId) return;
+        frappe.call({
+            method: "fleet_roadcall.www.roadside_sos.guest_check_ticket_status",
+            args: { ticket_name: trackId },
+            callback(r) {
+                const d = r.message || {};
+                if (!d.found) return;
+                document.getElementById("st-ticket-id").textContent = d.ticket;
+                document.getElementById("st-badge").textContent = d.status;
+                document.getElementById("st-vehicle").textContent = d.vehicle;
+                document.getElementById("st-category").textContent = d.category;
+                document.getElementById("st-location").textContent = d.location;
+                document.getElementById("st-dispatch").textContent = d.dispatch_state;
+            }
+        });
+    };
+
+    if (trackId) {
+        loadTicketStatus();
+        document.getElementById("st-btn-refresh")?.addEventListener("click", loadTicketStatus);
+        setInterval(loadTicketStatus, 20000);
+    }
+});
+</script>
+{% endblock %}

@@ -1,6 +1,7 @@
 import frappe
 from frappe.utils import cint, flt, now_datetime
 from fleet_roadcall.trip_tracking import ingest_gps_ping
+from fleet_roadcall.dispatch import update_ticket_gps_and_distance
 
 @frappe.whitelist()
 def get_mobile_driver_context():
@@ -58,6 +59,8 @@ def mobile_trigger_sos(vehicle_unit, breakdown_category, latitude=None, longitud
         "priority": "Urgent",
     })
     ticket.insert(ignore_permissions=True)
+    if latitude and longitude:
+        update_ticket_gps_and_distance(ticket.name, latitude, longitude)
     frappe.db.commit()
     return ticket.name
 

@@ -183,6 +183,14 @@
         const ticketName = ticketDoc?.name || "";
         const qtnName = ticketDoc?.roadside_quotation || "";
         const qtnStatus = ticketDoc?.quote_approval_status || "";
+        const distKm = ticketDoc?.distance_from_depot_km;
+        const etaMins = ticketDoc?.estimated_travel_mins;
+        const bLat = ticketDoc?.breakdown_latitude;
+        const bLng = ticketDoc?.breakdown_longitude;
+        const pinUrl = (bLat && bLng) ? ("https://google.com" + "/maps?q=" + bLat + "," + bLng) : "";
+        const gpsBadgeHtml = (bLat && bLng)
+            ? `<span style="font-size:11.5px;background:#0284c7;color:#fff;padding:2px 9px;border-radius:999px;font-weight:800;">GPS: ${distKm || 0} km (~${etaMins || 0}m)</span>`
+            : "";
 
         const actionBarHtml = ticketName ? `
             <div style="width:100%;border-top:1px solid #334155;padding-top:10px;margin-top:4px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
@@ -194,7 +202,7 @@
                         Open Full Roadside Dispatch &rarr;
                     </a>
                 </div>
-                ${qtnName ? `<a href="/desk/quotation/${encodeURIComponent(qtnName)}" style="color:#38bdf8;font-size:12px;font-weight:700;text-decoration:none;">View ${qtnName}</a>` : ""}
+                ${pinUrl ? `<a href="${pinUrl}" target="_blank" style="color:#38bdf8;font-size:12px;font-weight:700;text-decoration:none;margin-right:10px;">View GPS Pin &rarr;</a>` : ""}${qtnName ? `<a href="/desk/quotation/${encodeURIComponent(qtnName)}" style="color:#38bdf8;font-size:12px;font-weight:700;text-decoration:none;">View ${qtnName}</a>` : ""}
             </div>
         ` : "";
 
@@ -204,7 +212,7 @@
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                         <span style="font-size:15px;font-weight:800;color:#38bdf8;">${info.registration_number}</span>
                         <span style="font-size:11.5px;background:#334155;color:#e2e8f0;padding:2px 8px;border-radius:6px;font-weight:700;">VIN: ${info.vin_number}</span>
-                        <span style="font-size:11.5px;background:${badgeBg};color:${badgeFg};padding:2px 9px;border-radius:999px;font-weight:800;">${cov}</span>
+                        <span style="font-size:11.5px;background:${badgeBg};color:${badgeFg};padding:2px 9px;border-radius:999px;font-weight:800;">${cov}</span> ${gpsBadgeHtml}
                         ${(info.open_ticket && info.open_ticket.name && window.location.pathname.endsWith("/new")) ? `<a href="/helpdesk/tickets/${encodeURIComponent(info.open_ticket.name)}" style="font-size:11.5px;background:#dc2626;color:#fff;padding:2px 9px;border-radius:999px;font-weight:800;text-decoration:none;">OPEN TICKET EXISTS: ${info.open_ticket.name} &rarr;</a>` : ""}
                     </div>
                     <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">
