@@ -1,8 +1,81 @@
+import hashlib
+import hmac
+import random
+import re
+import time
 import frappe
 from frappe.utils import flt
 from fleet_roadcall.dispatch import get_vehicle_caller_info, quick_register_walkin_caller_vehicle, update_ticket_gps_and_distance
 
 no_cache = 1
+
+def _sign_challenge(ts, expected_ans):
+    secret = str(frappe.local.conf.get("encryption_key") or "a1its-sos-antispam-secret").encode("utf-8")
+    msg = f"{int(ts)}::{int(expected_ans)}".encode("utf-8")
+    return hmac.new(secret, msg, hashlib.sha256).hexdigest()[:24]
+
+@frappe.whitelist(allow_guest=True)
+def get_sos_challenge():
+    a = random.randint(2, 9)
+    b = random.randint(1, 8)
+    ts = int(time.time())
+    ans = a + b
+    return {
+        "question": f"What is {a} + {b}?",
+        "ts": ts,
+        "sig": _sign_challenge(ts, ans),
+    }
+
+def _enforce_antispam(honeypot, challenge_ans, challenge_ts, challenge_sig, caller_name, caller_mobile, reg_no, fault_notes):
+    # 1. Honeypot trap (bots auto-fill hidden fields)
+    if (honeypot or "").strip():
+        frappe.throw("Automated submission blocked.")
+
+    # 2. Signed human challenge + minimum 3-second dwell timer
+    try:
+        ts_int = int(challenge_ts or 0)
+        ans_int = int(str(challenge_ans or "").strip())
+    except Exception:
+        frappe.throw("Please answer the human verification math question before sending SOS.")
+
+    now_ts = int(time.time())
+    if ts_int <= 0 or (now_ts - ts_int) < 3:
+        frappe.throw("Submission too fast. Please wait a moment and try again.")
+    if (now_ts - ts_int) > 3600:
+        frappe.throw("Security check expired. Please refresh the page and try again.")
+
+    expected_sig = _sign_challenge(ts_int, ans_int)
+    if not hmac.compare_digest(str(challenge_sig or "").strip(), expected_sig):
+        frappe.throw("Incorrect verification answer. Please check the math question and try again.")
+
+    # 3. IP & Mobile Redis rate limiting
+    cache = frappe.cache()
+    ip = getattr(frappe.local, "request_ip", None) or "unknown-ip"
+    ip_key = f"sos_rate_ip:{ip}"
+    ip_count = int(cache.get_value(ip_key) or 0)
+    if ip_count >= 3:
+        frappe.throw("Too many roadside requests from your connection. Please call our 24/7 control room directly.")
+
+    digits = re.sub(r"\D", "", caller_mobile or "")
+    if len(digits) < 9 or len(digits) > 13:
+        frappe.throw("Please enter a valid 10-digit South African mobile number (e.g. 0821234567).")
+
+    mob_key = f"sos_rate_mob:{digits[-9:]}"
+    mob_count = int(cache.get_value(mob_key) or 0)
+    if mob_count >= 2:
+        frappe.throw("A roadside request was already submitted recently for this mobile number. Please use Track Status or call the control room.")
+
+    # 4. Content / URL spam filter
+    combined = f"{caller_name} {reg_no} {fault_notes}".lower()
+    if any(bad in combined for bad in ("http://", "https://", "www.", "<script", "viagra", "crypto", "seo ")):
+        frappe.throw("Invalid characters or links detected in submission.")
+
+    if not re.match(r"^[A-Z0-9\- ]{4,17}$", reg_no):
+        frappe.throw("Please enter a valid Vehicle Registration Number or 17-character VIN.")
+
+    # Increment rate counters (15 min IP window, 30 min mobile window)
+    cache.set_value(ip_key, ip_count + 1, expires_in_sec=900)
+    cache.set_value(mob_key, mob_count + 1, expires_in_sec=1800)
 
 def get_context(context):
     context.no_cache = 1
@@ -12,12 +85,25 @@ def get_context(context):
     context.emergency_phone = comp.get("phone_no") or ""
     context.prefill_reg = (frappe.form_dict.get("reg") or "").strip().upper()
     context.track_ticket = (frappe.form_dict.get("ticket") or "").strip()
+    ch = get_sos_challenge()
+    context.challenge_question = ch["question"]
+    context.challenge_ts = ch["ts"]
+    context.challenge_sig = ch["sig"]
 
 @frappe.whitelist(allow_guest=True)
 def guest_lookup_vehicle(reg_or_vin):
     q = (reg_or_vin or "").strip().upper()
-    if not q:
+    if not q or len(q) < 4 or len(q) > 17:
         return {"found": False}
+
+    # Light lookup rate limit per IP (max 25 lookups / 10 mins)
+    cache = frappe.cache()
+    ip = getattr(frappe.local, "request_ip", None) or "unknown-ip"
+    lk_key = f"sos_lookup_ip:{ip}"
+    lk_cnt = int(cache.get_value(lk_key) or 0)
+    if lk_cnt >= 25:
+        return {"found": False}
+    cache.set_value(lk_key, lk_cnt + 1, expires_in_sec=600)
 
     orig_user = frappe.session.user
     frappe.set_user("Administrator")
@@ -26,8 +112,6 @@ def guest_lookup_vehicle(reg_or_vin):
         if not info or not info.get("vehicle_unit"):
             return {"found": False}
 
-        # Mask sensitive numbers slightly for guest lookup while allowing confirmation
-        mob = info.get("caller_mobile") or ""
         return {
             "found": True,
             "vehicle_unit": info["vehicle_unit"],
@@ -35,14 +119,28 @@ def guest_lookup_vehicle(reg_or_vin):
             "make_model": info["make_model"],
             "contract_type": info["contract_type"],
             "caller_name": info["caller_name"],
-            "caller_mobile": mob,
+            "caller_mobile": info.get("caller_mobile") or "",
             "open_ticket": info.get("open_ticket") or {},
         }
     finally:
         frappe.set_user(orig_user)
 
 @frappe.whitelist(allow_guest=True)
-def guest_submit_sos_ticket(reg_no, caller_name, caller_mobile, breakdown_category, breakdown_location="", make_model="", fault_notes="", latitude=None, longitude=None):
+def guest_submit_sos_ticket(
+    reg_no,
+    caller_name,
+    caller_mobile,
+    breakdown_category,
+    breakdown_location="",
+    make_model="",
+    fault_notes="",
+    latitude=None,
+    longitude=None,
+    honeypot="",
+    challenge_ans="",
+    challenge_ts="",
+    challenge_sig="",
+):
     reg_no = (reg_no or "").strip().upper()
     caller_name = (caller_name or "").strip()
     caller_mobile = (caller_mobile or "").strip()
@@ -58,6 +156,8 @@ def guest_submit_sos_ticket(reg_no, caller_name, caller_mobile, breakdown_catego
     if not caller_mobile:
         frappe.throw("Please enter your Mobile / WhatsApp Number so our control room can reach you.")
 
+    _enforce_antispam(honeypot, challenge_ans, challenge_ts, challenge_sig, caller_name, caller_mobile, reg_no, fault_notes)
+
     orig_user = frappe.session.user
     frappe.set_user("Administrator")
     try:
@@ -69,7 +169,6 @@ def guest_submit_sos_ticket(reg_no, caller_name, caller_mobile, breakdown_catego
             if not make_model:
                 make_model = info.get("make_model") or ""
 
-            # Check if an open ticket already exists
             open_t = info.get("open_ticket") or {}
             if open_t.get("name"):
                 return {
@@ -129,7 +228,6 @@ def guest_submit_sos_ticket(reg_no, caller_name, caller_mobile, breakdown_catego
         ticket.insert(ignore_permissions=True)
         gps_meta = update_ticket_gps_and_distance(ticket.name, latitude, longitude) if (latitude and longitude) else {}
 
-        # Alert Support Team & System Managers immediately
         for usr in frappe.db.sql_list("SELECT DISTINCT parent FROM `tabHas Role` WHERE role IN ('System Manager', 'Support Team') AND parenttype = 'User'"):
             if frappe.db.get_value("User", usr, "enabled"):
                 try:

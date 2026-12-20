@@ -13,6 +13,7 @@
     .sos-gps-btn { width: 100%; height: 46px; border-radius: 9px; border: 1.5px dashed #0284c7; background: #f0f9ff; color: #0369a1; font-weight: 800; font-size: 14px; cursor: pointer; }
     .sos-submit-btn { width: 100%; height: 52px; border-radius: 10px; border: none; background: #dc2626; color: #fff; font-size: 16px; font-weight: 900; letter-spacing: 0.4px; cursor: pointer; box-shadow: 0 4px 12px rgba(220,38,38,0.35); }
     .sos-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .sos-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 </style>
 
 <div class="sos-shell">
@@ -23,8 +24,13 @@
     </div>
 
     <div class="sos-body">
-        <!-- Intake Form View -->
         <div id="sos-form-view" {% if track_ticket %}style="display:none;"{% endif %}>
+            <!-- Invisible Bot Honeypot Trap -->
+            <div class="sos-hp" aria-hidden="true">
+                <label for="sos-website-hp">Company Website</label>
+                <input type="text" id="sos-website-hp" tabindex="-1" autocomplete="off">
+            </div>
+
             <div class="sos-grp">
                 <label class="sos-lbl">1. Vehicle Registration No. or VIN *</label>
                 <div style="display:flex;gap:8px;">
@@ -79,6 +85,14 @@
                 <input type="text" id="sos-notes" class="sos-inp" placeholder="e.g. Engine overheating, front left tyre burst">
             </div>
 
+            <!-- Anti-Spam Human Verification Check -->
+            <div class="sos-grp" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:10px 12px;">
+                <label class="sos-lbl" style="margin-bottom:4px;">Security Check: <span id="sos-ch-q" style="color:#dc2626;font-weight:900;">{{ challenge_question }}</span> *</label>
+                <input type="number" id="sos-ch-ans" class="sos-inp" placeholder="Enter the answer" style="height:40px;background:#fff;">
+                <input type="hidden" id="sos-ch-ts" value="{{ challenge_ts }}">
+                <input type="hidden" id="sos-ch-sig" value="{{ challenge_sig }}">
+            </div>
+
             <button type="button" id="sos-btn-submit" class="sos-submit-btn">
                 SEND ROADSIDE SOS NOW
             </button>
@@ -121,6 +135,21 @@ document.addEventListener("DOMContentLoaded", function () {
     const regInp = document.getElementById("sos-reg");
     const banner = document.getElementById("sos-veh-banner");
 
+    const refreshChallenge = () => {
+        frappe.call({
+            method: "fleet_roadcall.www.roadside_sos.get_sos_challenge",
+            callback(r) {
+                const c = r.message || {};
+                if (c.question) {
+                    document.getElementById("sos-ch-q").textContent = c.question;
+                    document.getElementById("sos-ch-ts").value = c.ts;
+                    document.getElementById("sos-ch-sig").value = c.sig;
+                    document.getElementById("sos-ch-ans").value = "";
+                }
+            }
+        });
+    };
+
     const lookupVehicle = () => {
         const val = (regInp.value || "").trim();
         if (!val) return;
@@ -151,7 +180,6 @@ document.addEventListener("DOMContentLoaded", function () {
     regInp?.addEventListener("blur", lookupVehicle);
     if (regInp && regInp.value) lookupVehicle();
 
-    // Capture Phone GPS Pin
     document.getElementById("sos-btn-gps")?.addEventListener("click", function () {
         const btn = this;
         if (!navigator.geolocation) {
@@ -186,7 +214,6 @@ document.addEventListener("DOMContentLoaded", function () {
         );
     });
 
-    // Submit SOS Ticket
     document.getElementById("sos-btn-submit")?.addEventListener("click", function () {
         const btn = this;
         const reg = (document.getElementById("sos-reg").value || "").trim();
@@ -198,6 +225,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const lng = document.getElementById("sos-lng").value;
         const model = (document.getElementById("sos-model").value || "").trim();
         const notes = (document.getElementById("sos-notes").value || "").trim();
+        const chAns = (document.getElementById("sos-ch-ans").value || "").trim();
 
         if (!reg || !name || !mobile) {
             alert("Please enter Vehicle Registration No., Your Name, and Your Mobile Number.");
@@ -205,6 +233,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         if (!loc && (!lat || !lng)) {
             alert("Please tap 'Attach My Exact Phone GPS Pin' or type your highway/landmark location.");
+            return;
+        }
+        if (!chAns) {
+            alert("Please answer the Security Check math question at the bottom.");
             return;
         }
 
@@ -221,7 +253,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 make_model: model,
                 fault_notes: notes,
                 latitude: lat,
-                longitude: lng
+                longitude: lng,
+                honeypot: document.getElementById("sos-website-hp")?.value || "",
+                challenge_ans: chAns,
+                challenge_ts: document.getElementById("sos-ch-ts").value,
+                challenge_sig: document.getElementById("sos-ch-sig").value
             },
             callback(r) {
                 const res = r.message || {};
@@ -230,16 +266,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 } else {
                     btn.disabled = false;
                     btn.textContent = "SEND ROADSIDE SOS NOW";
+                    refreshChallenge();
                 }
             },
             error() {
                 btn.disabled = false;
                 btn.textContent = "SEND ROADSIDE SOS NOW";
+                refreshChallenge();
             }
         });
     });
 
-    // Live Ticket Status Polling
     const trackId = "{{ track_ticket }}";
     const loadTicketStatus = () => {
         if (!trackId) return;
