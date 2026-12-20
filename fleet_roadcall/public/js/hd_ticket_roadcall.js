@@ -16,23 +16,46 @@ frappe.ui.form.on("HD Ticket", {
             });
         }, __("Roadside Dispatch"));
 
-        frm.add_custom_button(__("Dispatch 3rd-Party Provider (PO + WhatsApp)"), () => {
-            frappe.call({
-                method: "fleet_roadcall.dispatch.dispatch_third_party_provider",
-                args: { ticket_name: frm.doc.name },
-                freeze: true,
-                callback(r) {
-                    const res = r.message || {};
-                    if (res.po_name) {
-                        frappe.show_alert({ message: __("Created Callout PO {0}", [res.po_name]), indicator: "green" });
-                        frm.reload_doc();
-                    }
-                    if (res.wa_url) {
-                        window.open(res.wa_url, "_blank");
-                    }
-                }
-            });
-        }, __("Roadside Dispatch"));
+            frm.add_custom_button(__("Dispatch 3rd-Party Provider"), () => {
+                frappe.prompt(
+                    [
+                        {
+                            label: __("Select 3rd-Party Roadside Provider"),
+                            fieldname: "provider",
+                            fieldtype: "Link",
+                            options: "Roadside Provider",
+                            default: frm.doc.roadside_provider || "",
+                            reqd: 1
+                        },
+                        {
+                            label: __("Authorized Callout / Tow Rate (Excl. VAT — leave 0 for Provider Default)"),
+                            fieldname: "custom_rate",
+                            fieldtype: "Currency",
+                            default: 0
+                        }
+                    ],
+                    (vals) => {
+                        frappe.call({
+                            method: "fleet_roadcall.dispatch.dispatch_third_party_provider",
+                            args: {
+                                ticket_name: frm.doc.name,
+                                provider_name: vals.provider,
+                                custom_rate: vals.custom_rate || 0
+                            },
+                            freeze: true,
+                            callback(r) {
+                                if (r.message) {
+                                    frappe.show_alert({ message: __("3rd-Party PO {0} created!", [r.message.po]), indicator: "green" });
+                                    frm.reload_doc();
+                                    if (r.message.wa_url) window.open(r.message.wa_url, "_blank");
+                                }
+                            }
+                        });
+                    },
+                    __("Dispatch 3rd-Party Roadside Provider"),
+                    __("Create PO & Open WhatsApp")
+                );
+            }, __("Roadside Dispatch"));
     }
 });
 
@@ -566,6 +589,16 @@ function rc_render_top_vehicle_banner(frm, info) {
     const badgeFg = isFml ? "#166534" : "#075985";
     const digits = (info.caller_mobile || "").replace(/\D/g, "");
     const waDigits = digits.startsWith("0") && digits.length === 10 ? "27" + digits.slice(1) : digits;
+    const qtnName = frm.doc.roadside_quotation || "";
+    const qtnStatus = frm.doc.quote_approval_status || "";
+    const qtnBg = qtnStatus === "Approved" ? "#16a34a" : (qtnStatus === "Rejected" ? "#dc2626" : "#f59e0b");
+    const qtnFg = qtnStatus === "Approved" || qtnStatus === "Rejected" ? "#fff" : "#0f172a";
+    const qtnBadgeHtml = qtnName
+        ? `<a href="/desk/quotation/${encodeURIComponent(qtnName)}" style="font-size:12px;background:${qtnBg};color:${qtnFg};padding:2px 10px;border-radius:999px;font-weight:800;text-decoration:none;">Quote ${frappe.utils.escape_html(qtnName)}: ${frappe.utils.escape_html(qtnStatus || "Pending")}</a>`
+        : "";
+    const gpsBadgeHtml = (frm.doc.breakdown_latitude && frm.doc.breakdown_longitude)
+        ? `<a href="https://google.com{frm.doc.breakdown_latitude},${frm.doc.breakdown_longitude}" target="_blank" style="font-size:12px;background:#0284c7;color:#fff;padding:2px 10px;border-radius:999px;font-weight:800;text-decoration:none;">GPS: ${frm.doc.distance_from_depot_km || 0} km (~${frm.doc.estimated_travel_mins || 0}m)</a>`
+        : "";
 
     const $banner = $(`
         <div class="rc-desk-pinned-vehicle" style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#f8fafc;border-radius:10px;padding:12px 16px;margin:10px 15px 10px 15px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;box-shadow:0 4px 12px rgba(15,23,42,0.16);z-index:5;position:relative;">
@@ -573,7 +606,7 @@ function rc_render_top_vehicle_banner(frm, info) {
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span style="font-size:16px;font-weight:900;letter-spacing:0.4px;color:#38bdf8;">${frappe.utils.escape_html(info.registration_number)}</span>
                     <span style="font-size:12px;background:#334155;color:#e2e8f0;padding:2px 8px;border-radius:6px;font-weight:700;">VIN: ${frappe.utils.escape_html(info.vin_number)}</span>
-                    <span style="font-size:12px;background:${badgeBg};color:${badgeFg};padding:2px 9px;border-radius:999px;font-weight:800;">${frappe.utils.escape_html(cov)}</span>${(info.open_ticket && info.open_ticket.name && frm.is_new()) ? `<a href="/desk/hd-ticket/${encodeURIComponent(info.open_ticket.name)}" style="font-size:12px;background:#dc2626;color:#fff;padding:2px 9px;border-radius:999px;font-weight:800;text-decoration:none;">OPEN TICKET EXISTS: ${frappe.utils.escape_html(info.open_ticket.name)} &rarr;</a>` : ""}
+                    <span style="font-size:12px;background:${badgeBg};color:${badgeFg};padding:2px 9px;border-radius:999px;font-weight:800;">${frappe.utils.escape_html(cov)}</span> ${qtnBadgeHtml} ${gpsBadgeHtml}${(info.open_ticket && info.open_ticket.name && frm.is_new()) ? `<a href="/desk/hd-ticket/${encodeURIComponent(info.open_ticket.name)}" style="font-size:12px;background:#dc2626;color:#fff;padding:2px 9px;border-radius:999px;font-weight:800;text-decoration:none;">OPEN TICKET EXISTS: ${frappe.utils.escape_html(info.open_ticket.name)} &rarr;</a>` : ""}
                 </div>
                 <div style="font-size:12.5px;color:#cbd5e1;margin-top:4px;">
                     <b>${frappe.utils.escape_html(info.make_model || "Vehicle")}</b>

@@ -13,7 +13,7 @@ def create_accident_job_card(incident_name):
     jc = frappe.new_doc("Workshop Job Card")
     if frappe.db.has_column("Workshop Job Card", "company") and inc.company:
         jc.company = inc.company
-    jc.job_type = "Customer Repair"
+    jc.job_type = "Customer Service / Repair"
     jc.vehicle = veh.name
     jc.customer = getattr(veh, "customer", None)
     jc.odometer_in = getattr(veh, "current_odometer", 0) or 0

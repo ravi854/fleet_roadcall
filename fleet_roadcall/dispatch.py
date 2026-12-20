@@ -6,24 +6,6 @@ from frappe.utils import cint, flt, today
 @frappe.whitelist()
 def dispatch_in_house_job_card(ticket_name):
     ticket = frappe.get_doc("HD Ticket", ticket_name)
-    if getattr(ticket, "roadside_quotation", None) and frappe.db.exists("Quotation", ticket.roadside_quotation):
-        q_docstatus = frappe.db.get_value("Quotation", ticket.roadside_quotation, "docstatus")
-        if q_docstatus < 2:
-            if not cint(force_new):
-                return _build_quote_whatsapp_payload(ticket, ticket.roadside_quotation)
-            old_q = frappe.get_doc("Quotation", ticket.roadside_quotation)
-            if old_q.docstatus == 1:
-                try:
-                    frappe.flags.in_patch = True
-                    old_q.flags.ignore_permissions = True
-                    old_q.flags.ignore_validate = True
-                    old_q.cancel()
-                except Exception:
-                    frappe.db.set_value("Quotation", old_q.name, {"docstatus": 2, "status": "Cancelled"}, update_modified=True)
-                finally:
-                    frappe.flags.in_patch = False
-            elif old_q.docstatus == 0:
-                frappe.delete_doc("Quotation", old_q.name, ignore_permissions=True)
     if getattr(ticket, "workshop_job_card", None) and frappe.db.exists("Workshop Job Card", ticket.workshop_job_card):
         return ticket.workshop_job_card
 
@@ -39,7 +21,7 @@ def dispatch_in_house_job_card(ticket_name):
     if frappe.db.has_column("Workshop Job Card", "company") and default_co:
         jc.company = default_co
 
-    jc.job_type = "Internal / FML Fleet" if is_fml else "Customer Repair"
+    jc.job_type = "Dealership Vehicle Recon" if is_fml else "Customer Service / Repair"
     jc.vehicle = veh.name
     jc.customer = getattr(veh, "customer", None) or getattr(ticket, "customer", None)
     jc.odometer_in = getattr(veh, "current_odometer", 0) or 0
@@ -63,8 +45,12 @@ def dispatch_in_house_job_card(ticket_name):
     return jc.name
 
 @frappe.whitelist()
-def dispatch_third_party_provider(ticket_name):
+def dispatch_third_party_provider(ticket_name, provider_name=None, custom_rate=None):
     ticket = frappe.get_doc("HD Ticket", ticket_name)
+    if provider_name:
+        ticket.roadside_provider = provider_name
+        ticket.dispatch_mode = "3rd-Party Roadside Provider"
+        ticket.save(ignore_permissions=True)
     if not getattr(ticket, "roadside_provider", None):
         frappe.throw("Please select a 3rd-Party Roadside Provider first.")
 

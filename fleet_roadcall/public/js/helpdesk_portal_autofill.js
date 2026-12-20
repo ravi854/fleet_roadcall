@@ -165,6 +165,52 @@
         document.body.appendChild(modal);
     }
 
+
+    function openHelpdeskRescueTripModal(ticketName, defaultVeh, existingTrip) {
+        if (existingTrip) {
+            window.open(`/desk/fleet-trip/${encodeURIComponent(existingTrip)}`, "_blank");
+            return;
+        }
+        document.getElementById("rc-hd-trip-modal")?.remove();
+        const modal = document.createElement("div");
+        modal.id = "rc-hd-trip-modal";
+        modal.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,0.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;";
+        modal.innerHTML = `
+            <div style="background:#fff;border-radius:12px;max-width:440px;width:100%;padding:20px;box-shadow:0 12px 32px rgba(0,0,0,0.25);font-family:inherit;">
+                <h4 style="margin:0 0 10px 0;font-weight:800;color:#0f172a;">Plan Rescue Trip from Depot (${ticketName})</h4>
+                <div style="margin-bottom:12px;">
+                    <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Service Van / Rescue Vehicle Unit *</label>
+                    <input type="text" id="rc-tm-veh" value="${defaultVeh || ""}" placeholder="Enter Rescue Van Reg / ID" style="width:100%;height:38px;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;">
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;">
+                    <button type="button" id="rc-tm-cancel" style="padding:8px 14px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:700;cursor:pointer;">Cancel</button>
+                    <button type="button" id="rc-tm-submit" style="padding:8px 14px;border-radius:6px;border:none;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;">Create Trip &amp; Open Route</button>
+                </div>
+            </div>
+        `;
+        modal.querySelector("#rc-tm-cancel").onclick = () => modal.remove();
+        modal.querySelector("#rc-tm-submit").onclick = async () => {
+            const veh = (modal.querySelector("#rc-tm-veh").value || "").trim();
+            if (!veh) { alert("Please enter the Service Van / Rescue Vehicle Unit."); return; }
+            const btn = modal.querySelector("#rc-tm-submit");
+            btn.disabled = true;
+            btn.textContent = "Planning Trip...";
+            const params = new URLSearchParams({ ticket_name: ticketName, rescue_vehicle_unit: veh });
+            const resp = await fetch(`/api/method/fleet_roadcall.dispatch.plan_rescue_trip_from_ticket?${params.toString()}`, { credentials: "same-origin" });
+            const data = await resp.json();
+            const res = data.message || {};
+            if (res.trip) {
+                modal.remove();
+                lastPortalTicketId = "";
+                if (res.nav_url) window.open(res.nav_url, "_blank");
+            } else {
+                alert("Unable to create trip. Please verify Vehicle Unit ID.");
+                modal.remove();
+            }
+        };
+        document.body.appendChild(modal);
+    }
+
     function renderHelpdeskTopPinnedCard(info, ticketDoc) {
         let existing = document.getElementById("rc-helpdesk-pinned-vehicle");
         if (!info || !info.vehicle_unit) {
@@ -198,8 +244,9 @@
                     <button type="button" id="rc-hd-btn-quote" style="background:#f59e0b;color:#0f172a;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:800;cursor:pointer;">
                         ${qtnName ? `Pre-Dispatch Quote (${qtnName}: ${qtnStatus || "Pending"})` : "Send Pre-Dispatch Quote (WhatsApp)"}
                     </button>
-                    <a href="/desk/hd-ticket/${encodeURIComponent(ticketName)}" style="background:#0284c7;color:#fff;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:700;text-decoration:none;">
-                        Open Full Roadside Dispatch &rarr;
+                    ${(bLat && bLng) ? `<button type="button" id="rc-hd-btn-trip" style="background:${qtnStatus === 'Approved' ? '#16a34a' : '#0284c7'};color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:800;cursor:pointer;">${ticketDoc?.rescue_fleet_trip ? ("Rescue Trip: " + ticketDoc.rescue_fleet_trip) : ("Plan Rescue Trip (" + (distKm || 0) + " km)")}</button>` : ""}
+                    <a href="/desk/hd-ticket/${encodeURIComponent(ticketName)}" style="background:#334155;color:#fff;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:700;text-decoration:none;">
+                        Full Dispatch &rarr;
                     </a>
                 </div>
                 ${pinUrl ? `<a href="${pinUrl}" target="_blank" style="color:#38bdf8;font-size:12px;font-weight:700;text-decoration:none;margin-right:10px;">View GPS Pin &rarr;</a>` : ""}${qtnName ? `<a href="/desk/quotation/${encodeURIComponent(qtnName)}" style="color:#38bdf8;font-size:12px;font-weight:700;text-decoration:none;">View ${qtnName}</a>` : ""}
@@ -242,6 +289,10 @@
         }
         existing.innerHTML = html;
 
+        const tBtn = document.getElementById("rc-hd-btn-trip");
+        if (tBtn && ticketName) {
+            tBtn.onclick = () => openHelpdeskRescueTripModal(ticketName, info.vehicle_unit, ticketDoc?.rescue_fleet_trip);
+        }
         const qBtn = document.getElementById("rc-hd-btn-quote");
         if (qBtn && ticketName) {
             qBtn.onclick = () => openHelpdeskQuoteModal(ticketName, qtnName, qtnStatus);
