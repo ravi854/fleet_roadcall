@@ -662,11 +662,24 @@ frappe.ui.form.on("HD Ticket", {
             args: { vehicle_unit: frm.doc.vehicle_unit },
             callback(r) {
                 const info = r.message || {};
-                if (info.customer) frm.set_value("customer", info.customer);
-                if (info.vin_number && frm.fields_dict.pinned_vin_number) frm.set_value("pinned_vin_number", info.vin_number);
-                if (info.make_model && frm.fields_dict.pinned_make_model) frm.set_value("pinned_make_model", info.make_model);
-                if (info.caller_name && frm.fields_dict.caller_name) frm.set_value("caller_name", info.caller_name);
-                if (info.caller_mobile && frm.fields_dict.caller_mobile) frm.set_value("caller_mobile", info.caller_mobile);
+                const syncFieldIfEmpty = (fn, val) => {
+                    if (val && frm.fields_dict[fn] && !frm.doc[fn]) {
+                        frm.doc[fn] = val;
+                        frm.refresh_field(fn);
+                    }
+                };
+                if (frm.is_new()) {
+                    if (info.customer && !frm.doc.customer) frm.set_value("customer", info.customer);
+                    if (info.vin_number && frm.fields_dict.pinned_vin_number) frm.set_value("pinned_vin_number", info.vin_number);
+                    if (info.make_model && frm.fields_dict.pinned_make_model) frm.set_value("pinned_make_model", info.make_model);
+                    if (info.caller_name && frm.fields_dict.caller_name) frm.set_value("caller_name", info.caller_name);
+                    if (info.caller_mobile && frm.fields_dict.caller_mobile) frm.set_value("caller_mobile", info.caller_mobile);
+                } else {
+                    syncFieldIfEmpty("pinned_vin_number", info.vin_number);
+                    syncFieldIfEmpty("pinned_make_model", info.make_model);
+                    syncFieldIfEmpty("caller_name", info.caller_name);
+                    syncFieldIfEmpty("caller_mobile", info.caller_mobile);
+                }
                 rc_render_top_vehicle_banner(frm, info);
             }
         });
@@ -839,5 +852,43 @@ frappe.ui.form.on("HD Ticket", {
                 );
             }, __("Roadside Dispatch"));
         }
+    }
+});
+
+frappe.ui.form.on("HD Ticket", {
+    refresh(frm) {
+        if (frm.is_new()) return;
+        frm.add_custom_button(__("Digital E-Sign / WhatsApp Link"), () => {
+            frappe.call({
+                method: "fleet_roadcall.www.e_sign.get_esign_link_and_whatsapp",
+                args: { dt: "HD Ticket", dn: frm.doc.name },
+                callback(r) {
+                    const res = r.message || {};
+                    if (!res.sign_url) return;
+                    let d = new frappe.ui.Dialog({
+                        title: __("Digital Document Signature ({0})", [frm.doc.name]),
+                        fields: [
+                            {
+                                fieldtype: "HTML",
+                                fieldname: "esign_html",
+                                options: `
+                                    <p>Sign immediately on this tablet/screen or share the mobile E-Sign link via WhatsApp:</p>
+                                    <input type="text" class="form-control" value="${res.sign_url}" readonly onclick="this.select()" style="margin-bottom:12px;">
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                        <a href="${res.sign_url}" target="_blank" class="btn btn-primary btn-sm" style="font-weight:700;">Open Signature Pad Now &rarr;</a>
+                                        <button type="button" class="btn btn-default btn-sm es-copy-btn" style="font-weight:700;">Copy Link</button>
+                                        <a href="${res.wa_url}" target="_blank" class="btn btn-success btn-sm" style="font-weight:700;">Send via WhatsApp &rarr;</a>
+                                    </div>
+                                `
+                            }
+                        ]
+                    });
+                    d.show();
+                    d.$wrapper.find(".es-copy-btn").on("click", () => {
+                        frappe.utils.copy_to_clipboard(res.sign_url);
+                    });
+                }
+            });
+        }, __("Roadside Dispatch"));
     }
 });

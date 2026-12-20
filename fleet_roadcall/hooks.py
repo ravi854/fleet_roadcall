@@ -35,7 +35,7 @@ app_license = "mit"
 
 # include js, css files in header of desk.html
 # app_include_css = "/assets/fleet_roadcall/css/fleet_roadcall.css"
-# app_include_js = ["/assets/fleet_roadcall/js/hd_ticket_roadcall.js", "/assets/fleet_roadcall/js/hd_ticket_desk_vehicle.js"]
+# app_include_js = ["/assets/fleet_roadcall/js/universal_esign.js", "/assets/fleet_roadcall/js/hd_ticket_roadcall.js", "/assets/fleet_roadcall/js/hd_ticket_desk_vehicle.js"]
 web_include_js = ["/assets/fleet_roadcall/js/helpdesk_portal_autofill.js"]
 
 fixtures = [
@@ -104,5 +104,6 @@ add_to_apps_screen = [
 ]
 
 website_route_rules = [
+    {"from_route": "/e-sign", "to_route": "e_sign"},
     {"from_route": "/roadside-sos", "to_route": "roadside_sos"},
 ]
