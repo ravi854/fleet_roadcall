@@ -1,0 +1,126 @@
+{% extends "templates/web.html" %}
+{% block title %}Merchant &amp; Workshop Quote Portal{% endblock %}
+
+{% block page_content %}
+<div style="max-width:600px;margin:20px auto 40px auto;padding:0 14px;font-family:system-ui,-apple-system,sans-serif;">
+  {% if not valid %}
+    <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:22px;border-radius:12px;text-align:center;">
+      <h3 style="margin-top:0;">Merchant Portal Access Denied</h3>
+      <p style="margin-bottom:0;">{{ error_msg }}</p>
+    </div>
+  {% else %}
+    <div style="background:#0f172a;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0;">
+      <div style="font-size:11px;text-transform:uppercase;color:#38bdf8;font-weight:700;">Approved Merchant &amp; Workshop Portal</div>
+      <h3 style="margin:4px 0 0 0;font-size:19px;font-weight:800;color:#fff;">Submit Digital Quote &amp; Worn-Part Photos</h3>
+      <div style="font-size:12.5px;color:#cbd5e1;margin-top:4px;">Ref: <b>{{ ticket.name }}</b> &bull; Vehicle: <b>{{ ticket.vehicle_unit or ticket.unlisted_reg_no }}</b></div>
+    </div>
+
+    <div style="background:#fff;border:1px solid #cbd5e1;border-top:none;padding:20px;border-radius:0 0 12px 12px;box-shadow:0 6px 20px rgba(15,23,42,0.08);">
+      <div id="mp-form">
+        <div class="form-group">
+          <label style="font-weight:700;">Workshop / Merchant Business Name *</label>
+          <input type="text" id="mp-merchant" class="form-control" value="{{ ticket.roadside_provider or '' }}" placeholder="Enter your workshop/vendor name">
+        </div>
+        <div class="form-group">
+          <label style="font-weight:700;">Standard VMRS Repair Code</label>
+          <select id="mp-vmrs" class="form-control">
+            <option value="">-- Select VMRS Code (Optional) --</option>
+            {% for v in vmrs_list %}
+            <option value="{{ v.vmrs_code }}">{{ v.vmrs_code }} — {{ v.description }} (Std: {{ v.benchmark_labour_hours }}h)</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label style="font-weight:700;">Repair / Parts Scope Description *</label>
+          <input type="text" id="mp-desc" class="form-control" placeholder="Describe fault, parts required & work">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;">
+          <div>
+            <label style="font-size:12px;font-weight:700;">Labour Hours</label>
+            <input type="number" step="0.25" id="mp-hours" class="form-control" value="1">
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:700;">Hourly Rate (R)</label>
+            <input type="number" id="mp-lrate" class="form-control" value="650">
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:700;">Parts Total (R)</label>
+            <input type="number" id="mp-parts" class="form-control" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="font-weight:700;">Upload Photo of Worn / Failed Part (Optional)</label>
+          <input type="file" id="mp-photo" accept="image/*" class="form-control">
+        </div>
+        <div class="form-group">
+          <label style="font-weight:700;">Supplier Tax Invoice / Proforma Ref (Optional)</label>
+          <input type="text" id="mp-inv" class="form-control" placeholder="e.g. INV-88412">
+        </div>
+        <button type="button" id="mp-submit" class="btn btn-success" style="width:100%;height:48px;font-weight:800;font-size:15px;">Submit Digital Quote for Vetting</button>
+      </div>
+
+      <div id="mp-done" style="display:none;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:18px;text-align:center;color:#166534;">
+        <h4 style="margin:0 0 6px 0;font-weight:800;">Quote &amp; Evidence Uploaded!</h4>
+        <div id="mp-done-msg" style="font-size:13.5px;"></div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.getElementById("mp-submit")?.addEventListener("click", function () {
+        const merchant = (document.getElementById("mp-merchant")?.value || "").trim();
+        const desc = (document.getElementById("mp-desc")?.value || "").trim();
+        if (!merchant || !desc) {
+            alert("Please enter your Workshop/Merchant Name and Repair Description.");
+            return;
+        }
+        const btn = this;
+        btn.disabled = true;
+        btn.textContent = "Submitting Quote & Uploading Photo...";
+
+        const sendPayload = (photoB64, photoName) => {
+            frappe.call({
+                method: "fleet_roadcall.www.merchant_portal.submit_merchant_quote_and_photos",
+                args: {
+                    ticket_name: "{{ ticket.name if valid else '' }}",
+                    token: "{{ token if valid else '' }}",
+                    merchant_name: merchant,
+                    vmrs_code: document.getElementById("mp-vmrs")?.value || "",
+                    repair_desc: desc,
+                    labour_hours: document.getElementById("mp-hours")?.value || 0,
+                    labour_rate: document.getElementById("mp-lrate")?.value || 650,
+                    parts_amount: document.getElementById("mp-parts")?.value || 0,
+                    vendor_invoice_no: document.getElementById("mp-inv")?.value || "",
+                    photo_base64: photoB64 || "",
+                    photo_filename: photoName || "worn_part.jpg"
+                },
+                callback(r) {
+                    const res = r.message || {};
+                    if (res.quotation) {
+                        document.getElementById("mp-form").style.display = "none";
+                        document.getElementById("mp-done").style.display = "block";
+                        document.getElementById("mp-done-msg").innerHTML = `Quote <b>${res.quotation}</b> (R ${Number(res.grand_total || 0).toFixed(2)} Incl. VAT) submitted.<br>Vetting Status: <b>${res.routing}</b>`;
+                    }
+                },
+                error() {
+                    btn.disabled = false;
+                    btn.textContent = "Submit Digital Quote for Vetting";
+                }
+            });
+        };
+
+        const fileInp = document.getElementById("mp-photo");
+        if (fileInp && fileInp.files && fileInp.files[0]) {
+            const f = fileInp.files[0];
+            const reader = new FileReader();
+            reader.onload = () => sendPayload(reader.result, f.name);
+            reader.readAsDataURL(f);
+        } else {
+            sendPayload("", "");
+        }
+    });
+});
+</script>
+{% endblock %}

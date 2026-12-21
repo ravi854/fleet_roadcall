@@ -1,0 +1,185 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "format:DVIR-{YYYY}-{#####}",
+ "creation": "2026-12-21 22:35:52.851009",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "vehicle_unit",
+  "inspection_date",
+  "odometer_km",
+  "driver_name",
+  "driver_mobile",
+  "col_dvir_1",
+  "overall_status",
+  "tyres_and_wheels",
+  "brakes_and_air",
+  "lights_and_signals",
+  "fluids_and_leaks",
+  "windscreen_and_wipers",
+  "licence_disc_and_cof",
+  "defect_notes",
+  "linked_roadcall_ticket"
+ ],
+ "fields": [
+  {
+   "fieldname": "vehicle_unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Vehicle Unit",
+   "options": "Vehicle Unit",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "inspection_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Inspection Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "odometer_km",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Odometer Reading (km)",
+   "precision": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Driver Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_mobile",
+   "fieldtype": "Data",
+   "label": "Driver Mobile"
+  },
+  {
+   "fieldname": "col_dvir_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Safe to Operate",
+   "fieldname": "overall_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Roadworthy Status",
+   "options": "Safe to Operate\nMinor Defects (Monitor)\nUNSAFE \u2014 Do Not Dispatch",
+   "reqd": 1
+  },
+  {
+   "default": "Pass",
+   "fieldname": "tyres_and_wheels",
+   "fieldtype": "Select",
+   "label": "1. Tyres, Tread & Wheel Nuts",
+   "options": "Pass\nAttention\nFail"
+  },
+  {
+   "default": "Pass",
+   "fieldname": "brakes_and_air",
+   "fieldtype": "Select",
+   "label": "2. Service & Park Brakes / Air Pressure",
+   "options": "Pass\nAttention\nFail"
+  },
+  {
+   "default": "Pass",
+   "fieldname": "lights_and_signals",
+   "fieldtype": "Select",
+   "label": "3. Headlights, Brake Lights & Indicators",
+   "options": "Pass\nAttention\nFail"
+  },
+  {
+   "default": "Pass",
+   "fieldname": "fluids_and_leaks",
+   "fieldtype": "Select",
+   "label": "4. Engine Oil, Coolant & Fluid Leaks",
+   "options": "Pass\nAttention\nFail"
+  },
+  {
+   "default": "Pass",
+   "fieldname": "windscreen_and_wipers",
+   "fieldtype": "Select",
+   "label": "5. Windscreen, Mirrors & Wipers",
+   "options": "Pass\nAttention\nFail"
+  },
+  {
+   "default": "Pass",
+   "fieldname": "licence_disc_and_cof",
+   "fieldtype": "Select",
+   "label": "6. NaTIS Disc, COF & Emergency Kit",
+   "options": "Pass\nAttention\nFail"
+  },
+  {
+   "fieldname": "defect_notes",
+   "fieldtype": "Small Text",
+   "label": "Defect Notes & GPS Coordinates"
+  },
+  {
+   "fieldname": "linked_roadcall_ticket",
+   "fieldtype": "Link",
+   "label": "Auto-Created Defect Ticket",
+   "options": "HD Ticket",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-21 22:35:52.851009",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "Fleet DVIR",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Support Team",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "All",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

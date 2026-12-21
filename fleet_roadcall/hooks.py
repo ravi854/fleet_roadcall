@@ -56,10 +56,18 @@ scheduler_events = {
 }
 
 doc_events = {
+    "Vehicle Unit": {
+        "validate": "fleet_roadcall.managed_maintenance.recalculate_vehicle_service_schedule"
+    },
+    "Workshop Job Card": {
+        "validate": "fleet_roadcall.spend_vetting.evaluate_document_spend_and_vetting",
+        "on_submit": "fleet_roadcall.managed_maintenance.reset_service_interval_on_job_card_submit"
+    },
     "Workshop Settings": {
         "on_update": "fleet_roadcall.dispatch.recalculate_open_tickets_on_depot_change"
     },
     "Quotation": {
+        "validate": "fleet_roadcall.spend_vetting.evaluate_document_spend_and_vetting",
         "on_update": "fleet_roadcall.dispatch.sync_quotation_approval_to_ticket",
         "on_update_after_submit": "fleet_roadcall.dispatch.sync_quotation_approval_to_ticket"
     },
@@ -104,6 +112,9 @@ add_to_apps_screen = [
 ]
 
 website_route_rules = [
+    {"from_route": "/merchant-portal", "to_route": "merchant_portal"},
     {"from_route": "/e-sign", "to_route": "e_sign"},
     {"from_route": "/roadside-sos", "to_route": "roadside_sos"},
 ]
+
+scheduler_events = {"daily": ["fleet_roadcall.managed_maintenance.send_daily_managed_maintenance_alerts"]}

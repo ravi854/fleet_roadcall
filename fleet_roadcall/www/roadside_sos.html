@@ -24,6 +24,31 @@
     </div>
 
     <div class="sos-body">
+        
+        <!-- Mode Switcher: Emergency SOS vs Daily Pre-Trip DVIR + Offline Queue Badge -->
+        <div style="display:flex;gap:6px;margin-bottom:14px;">
+            <button type="button" id="tab-btn-sos" style="flex:1;height:40px;border-radius:8px;border:none;background:#dc2626;color:#fff;font-weight:800;font-size:13px;cursor:pointer;">Emergency SOS</button>
+            <button type="button" id="tab-btn-dvir" style="flex:1;height:40px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-weight:800;font-size:13px;cursor:pointer;">Daily Pre-Trip Check (DVIR)</button>
+        </div>
+        <div id="offline-queue-banner" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;margin-bottom:12px;"></div>
+
+        <div id="dvir-form-view" style="display:none;">
+            <div class="sos-grp"><label class="sos-lbl">Vehicle Registration No. *</label><input type="text" id="dv-reg" class="sos-inp" placeholder="e.g. AB23YCGP" style="text-transform:uppercase;font-weight:800;"></div>
+            <div class="sos-grp"><label class="sos-lbl">Current Odometer (km) *</label><input type="number" id="dv-odo" class="sos-inp" placeholder="e.g. 45210"></div>
+            <div class="sos-grp"><label class="sos-lbl">Driver Full Name *</label><input type="text" id="dv-driver" class="sos-inp" placeholder="Driver Name"></div>
+            <div class="sos-grp"><label class="sos-lbl">Driver Cell Number</label><input type="tel" id="dv-mob" class="sos-inp" placeholder="0821234567"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+                <div><label class="sos-lbl">1. Tyres &amp; Nuts</label><select id="dv-tyres" class="sos-inp"><option>Pass</option><option>Attention</option><option>Fail</option></select></div>
+                <div><label class="sos-lbl">2. Brakes &amp; Air</label><select id="dv-brakes" class="sos-inp"><option>Pass</option><option>Attention</option><option>Fail</option></select></div>
+                <div><label class="sos-lbl">3. Lights &amp; Signals</label><select id="dv-lights" class="sos-inp"><option>Pass</option><option>Attention</option><option>Fail</option></select></div>
+                <div><label class="sos-lbl">4. Oil &amp; Coolant</label><select id="dv-fluids" class="sos-inp"><option>Pass</option><option>Attention</option><option>Fail</option></select></div>
+                <div><label class="sos-lbl">5. Glass &amp; Wipers</label><select id="dv-glass" class="sos-inp"><option>Pass</option><option>Attention</option><option>Fail</option></select></div>
+                <div><label class="sos-lbl">6. NaTIS / COF Kit</label><select id="dv-natis" class="sos-inp"><option>Pass</option><option>Attention</option><option>Fail</option></select></div>
+            </div>
+            <div class="sos-grp"><label class="sos-lbl">Defect Notes (Optional)</label><input type="text" id="dv-notes" class="sos-inp" placeholder="Describe any defect or wear"></div>
+            <button type="button" id="dv-submit" class="sos-submit-btn" style="background:#0284c7;">SUBMIT PRE-TRIP WALKAROUND</button>
+        </div>
+
         <div id="sos-form-view" {% if track_ticket %}style="display:none;"{% endif %}>
             <!-- Invisible Bot Honeypot Trap -->
             <div class="sos-hp" aria-hidden="true">
@@ -132,6 +157,119 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+
+    // Offline-First Sync Queue (localStorage) + Pre-Trip DVIR Handlers
+    const QUEUE_KEY = "a1its_fleet_offline_queue_v1";
+    const getQueue = () => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch (e) { return []; } };
+    const saveQueue = (q) => { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); updateQueueBanner(); };
+    const updateQueueBanner = () => {
+        const q = getQueue();
+        const b = document.getElementById("offline-queue-banner");
+        if (!b) return;
+        if (!q.length) { b.style.display = "none"; return; }
+        b.style.display = "block";
+        b.textContent = `${q.length} offline report(s) saved on phone — will auto-sync as soon as signal returns.`;
+    };
+
+    const flushOfflineQueue = async () => {
+        if (!navigator.onLine) return;
+        const q = getQueue();
+        if (!q.length) return;
+        const remaining = [];
+        for (const item of q) {
+            try {
+                await new Promise((resolve, reject) => {
+                    frappe.call({
+                        method: item.method,
+                        args: item.args,
+                        callback: () => resolve(),
+                        error: () => reject()
+                    });
+                });
+            } catch (e) {
+                remaining.push(item);
+            }
+        }
+        saveQueue(remaining);
+    };
+
+    window.addEventListener("online", flushOfflineQueue);
+    setInterval(flushOfflineQueue, 15000);
+    updateQueueBanner();
+
+    document.getElementById("tab-btn-sos")?.addEventListener("click", () => {
+        document.getElementById("sos-form-view").style.display = "block";
+        document.getElementById("dvir-form-view").style.display = "none";
+        document.getElementById("tab-btn-sos").style.background = "#dc2626";
+        document.getElementById("tab-btn-sos").style.color = "#fff";
+        document.getElementById("tab-btn-dvir").style.background = "#f8fafc";
+        document.getElementById("tab-btn-dvir").style.color = "#0f172a";
+    });
+    document.getElementById("tab-btn-dvir")?.addEventListener("click", () => {
+        document.getElementById("sos-form-view").style.display = "none";
+        document.getElementById("dvir-form-view").style.display = "block";
+        document.getElementById("tab-btn-dvir").style.background = "#0284c7";
+        document.getElementById("tab-btn-dvir").style.color = "#fff";
+        document.getElementById("tab-btn-sos").style.background = "#f8fafc";
+        document.getElementById("tab-btn-sos").style.color = "#0f172a";
+    });
+
+    document.getElementById("dv-submit")?.addEventListener("click", function () {
+        const reg = (document.getElementById("dv-reg")?.value || "").trim().toUpperCase();
+        const odo = (document.getElementById("dv-odo")?.value || "").trim();
+        const drv = (document.getElementById("dv-driver")?.value || "").trim();
+        if (!reg || !odo || !drv) {
+            alert("Please enter Vehicle Registration, Odometer, and Driver Name.");
+            return;
+        }
+        const args = {
+            reg_no: reg,
+            odometer_km: odo,
+            driver_name: drv,
+            driver_mobile: (document.getElementById("dv-mob")?.value || "").trim(),
+            tyres_and_wheels: document.getElementById("dv-tyres")?.value || "Pass",
+            brakes_and_air: document.getElementById("dv-brakes")?.value || "Pass",
+            lights_and_signals: document.getElementById("dv-lights")?.value || "Pass",
+            fluids_and_leaks: document.getElementById("dv-fluids")?.value || "Pass",
+            windscreen_and_wipers: document.getElementById("dv-glass")?.value || "Pass",
+            licence_disc_and_cof: document.getElementById("dv-natis")?.value || "Pass",
+            defect_notes: (document.getElementById("dv-notes")?.value || "").trim()
+        };
+
+        if (!navigator.onLine) {
+            const q = getQueue();
+            q.push({ method: "fleet_roadcall.dvir.submit_driver_dvir", args: args });
+            saveQueue(q);
+            alert("No mobile signal — Pre-Trip Inspection saved offline on your phone and will auto-upload when back online!");
+            return;
+        }
+
+        const btn = this;
+        btn.disabled = true;
+        btn.textContent = "Submitting Pre-Trip DVIR...";
+        frappe.call({
+            method: "fleet_roadcall.dvir.submit_driver_dvir",
+            args: args,
+            callback(r) {
+                btn.disabled = false;
+                btn.textContent = "SUBMIT PRE-TRIP WALKAROUND";
+                const res = r.message || {};
+                if (res.dvir) {
+                    alert(`Pre-Trip Inspection ${res.dvir} saved (${res.overall_status})` + (res.auto_ticket ? ` — Urgent Defect Ticket ${res.auto_ticket} raised!` : ""));
+                    document.getElementById("dv-notes").value = "";
+                }
+            },
+            error() {
+                const q = getQueue();
+                q.push({ method: "fleet_roadcall.dvir.submit_driver_dvir", args: args });
+                saveQueue(q);
+                btn.disabled = false;
+                btn.textContent = "SUBMIT PRE-TRIP WALKAROUND";
+                alert("Connection interrupted — Pre-Trip Inspection queued offline and will auto-sync automatically!");
+            }
+        });
+    });
+
     const regInp = document.getElementById("sos-reg");
     const banner = document.getElementById("sos-veh-banner");
 
