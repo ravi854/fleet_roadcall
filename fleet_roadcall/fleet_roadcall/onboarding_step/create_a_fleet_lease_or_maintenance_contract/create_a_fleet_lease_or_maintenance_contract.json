@@ -1,0 +1,21 @@
+{
+ "action": "Create Entry",
+ "action_label": "New Fleet Contract",
+ "creation": "2026-12-22 18:31:20.063153",
+ "description": "Define Full Maintenance Lease (FML) or Standard contract terms, included km, and excess rates.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-22 18:31:20.063153",
+ "modified_by": "Administrator",
+ "name": "Create a Fleet Lease or Maintenance Contract",
+ "owner": "Administrator",
+ "reference_document": "Fleet Contract",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Create a Fleet Lease or Maintenance Contract",
+ "validate_action": 1
+}

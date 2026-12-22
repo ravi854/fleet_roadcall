@@ -1,0 +1,21 @@
+{
+ "action": "Create Entry",
+ "action_label": "View VMRS Codes",
+ "creation": "2026-12-22 18:31:20.075060",
+ "description": "Verify standard labour hours and benchmark part prices for automated quote vetting.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-22 18:31:20.075060",
+ "modified_by": "Administrator",
+ "name": "Review VMRS Standard Repair Codes",
+ "owner": "Administrator",
+ "reference_document": "VMRS Repair Code",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Review VMRS Standard Repair Codes",
+ "validate_action": 1
+}

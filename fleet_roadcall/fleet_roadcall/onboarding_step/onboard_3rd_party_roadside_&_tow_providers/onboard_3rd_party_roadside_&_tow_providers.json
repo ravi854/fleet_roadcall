@@ -1,0 +1,21 @@
+{
+ "action": "Create Entry",
+ "action_label": "Add Roadside Provider",
+ "creation": "2026-12-22 18:31:20.069427",
+ "description": "Add approved towing, tyre, and battery partners with WhatsApp numbers and callout rates.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-22 18:31:20.069427",
+ "modified_by": "Administrator",
+ "name": "Onboard 3rd-Party Roadside & Tow Providers",
+ "owner": "Administrator",
+ "reference_document": "Roadside Provider",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Onboard 3rd-Party Roadside & Tow Providers",
+ "validate_action": 1
+}

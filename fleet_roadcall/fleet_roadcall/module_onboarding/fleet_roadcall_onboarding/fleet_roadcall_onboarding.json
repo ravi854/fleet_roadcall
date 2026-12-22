@@ -1,0 +1,53 @@
+{
+ "allow_roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Support Team"
+  },
+  {
+   "role": "Stock Manager"
+  },
+  {
+   "role": "Accounts Manager"
+  }
+ ],
+ "creation": "2026-12-22 18:31:20.139400",
+ "docstatus": 0,
+ "doctype": "Module Onboarding",
+ "idx": 0,
+ "is_complete": 0,
+ "modified": "2026-12-22 18:39:54.350026",
+ "modified_by": "Administrator",
+ "module": "Fleet Roadcall",
+ "name": "Fleet Roadcall Onboarding",
+ "owner": "Administrator",
+ "steps": [
+  {
+   "is_optional": 0,
+   "step": "Set Control Room Depot GPS & Vetting Rules"
+  },
+  {
+   "is_optional": 0,
+   "step": "Create a Fleet Lease or Maintenance Contract"
+  },
+  {
+   "is_optional": 0,
+   "step": "Onboard 3rd-Party Roadside & Tow Providers"
+  },
+  {
+   "is_optional": 0,
+   "step": "Review VMRS Standard Repair Codes"
+  },
+  {
+   "is_optional": 0,
+   "step": "Open Roadcall Command Center"
+  },
+  {
+   "is_optional": 0,
+   "step": "Read Fleet and Roadcall Training Guide"
+  }
+ ],
+ "title": "Set Up Fleet, Managed Maintenance & Roadcall"
+}
