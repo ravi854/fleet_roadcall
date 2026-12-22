@@ -99,7 +99,12 @@ def evaluate_document_spend_and_vetting(doc, method=None):
     if hasattr(doc, "spend_approval_routing") and getattr(doc, "spend_approval_routing", None) != "Manager Approved":
         doc.spend_approval_routing = routing
     if hasattr(doc, "vetting_flags_summary"):
-        doc.vetting_flags_summary = "\n".join(alerts) if alerts else f"Clean — Within R {auto_limit:,.0f} auto-limit & {lookback_days}-day part history."
+        if alerts:
+            doc.vetting_flags_summary = "\n".join(alerts)
+        elif net_spend > auto_limit:
+            doc.vetting_flags_summary = f"Net spend R {net_spend:,.2f} exceeds auto-approve limit of R {auto_limit:,.0f} (Excl. VAT)."
+        else:
+            doc.vetting_flags_summary = f"Clean — Within R {auto_limit:,.0f} auto-limit & {lookback_days}-day part history."
 
 @frappe.whitelist()
 def manager_approve_spend(doctype, docname):
@@ -110,3 +115,22 @@ def manager_approve_spend(doctype, docname):
     doc.add_comment("Comment", text=f"<b>Fleet Manager Spend Override Approved</b> by <b>{frappe.session.user}</b>.")
     frappe.db.commit()
     return "Manager Approved"
+
+def enforce_manager_approval_before_submit(doc, method=None):
+    """Blocks submission of Quotation or Workshop Job Card when Hard-Block is enabled in Workshop Settings."""
+    if getattr(frappe.flags, "in_patch", False):
+        return
+    hard_block = 1
+    if frappe.db.exists("DocType", "Workshop Settings"):
+        val = frappe.db.get_single_value("Workshop Settings", "enforce_hard_block_on_spend")
+        if val is not None:
+            hard_block = cint(val)
+    if not hard_block:
+        return
+    if getattr(doc, "spend_approval_routing", None) == "Requires Manager Approval":
+        frappe.throw(
+            f"<b>Authorisation Required:</b> {doc.doctype} <b>{doc.name}</b> is flagged as <b>Requires Manager Approval</b>.<br>"
+            f"{frappe.utils.escape_html(getattr(doc, 'vetting_flags_summary', '') or '')}<br><br>"
+            f"Please have a Manager click <b>Actions &rarr; Manager Approve Spend Override</b> before submitting "
+            f"(or disable Hard-Block in Workshop Settings)."
+        )

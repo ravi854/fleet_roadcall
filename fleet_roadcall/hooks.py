@@ -61,6 +61,7 @@ doc_events = {
     },
     "Workshop Job Card": {
         "validate": "fleet_roadcall.spend_vetting.evaluate_document_spend_and_vetting",
+        "before_submit": "fleet_roadcall.spend_vetting.enforce_manager_approval_before_submit",
         "on_submit": "fleet_roadcall.managed_maintenance.reset_service_interval_on_job_card_submit"
     },
     "Workshop Settings": {
@@ -68,6 +69,7 @@ doc_events = {
     },
     "Quotation": {
         "validate": "fleet_roadcall.spend_vetting.evaluate_document_spend_and_vetting",
+        "before_submit": "fleet_roadcall.spend_vetting.enforce_manager_approval_before_submit",
         "on_update": "fleet_roadcall.dispatch.sync_quotation_approval_to_ticket",
         "on_update_after_submit": "fleet_roadcall.dispatch.sync_quotation_approval_to_ticket"
     },
@@ -98,7 +100,10 @@ standard_queries = {
 }
 
 doctype_js = {
-    "HD Ticket": "public/js/hd_ticket_roadcall.js"
+    "HD Ticket": "public/js/hd_ticket_roadcall.js",
+    "Quotation": "public/js/universal_esign.js",
+    "Workshop Job Card": "public/js/universal_esign.js",
+    "Vehicle Unit": "public/js/universal_esign.js",
 }
 
 add_to_apps_screen = [

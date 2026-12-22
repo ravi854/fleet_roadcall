@@ -80,7 +80,8 @@ frappe.ui.form.on("Vehicle Unit", {
     frappe.ui.form.on(dt, {
         refresh(frm) {
             if (frm.is_new()) return;
-            if (frm.doc.vetting_flags_summary) {
+            if (frm.doc.vetting_flags_summary && !frm._rc_vetting_shown) {
+                frm._rc_vetting_shown = true;
                 const isEsc = frm.doc.spend_approval_routing === "Requires Manager Approval";
                 frm.dashboard.add_comment(
                     `<b>Spend-Control &amp; Vetting (${frappe.utils.escape_html(frm.doc.spend_approval_routing || "Checked")}):</b><br>${frappe.utils.escape_html(frm.doc.vetting_flags_summary).replace(/\n/g, "<br>")}`,
@@ -88,7 +89,7 @@ frappe.ui.form.on("Vehicle Unit", {
                     true
                 );
             }
-            if (frm.doc.spend_approval_routing === "Requires Manager Approval" && frappe.user.has_role(["System Manager", "Accounts Manager", "Support Team"])) {
+            if (frm.doc.spend_approval_routing === "Requires Manager Approval" && ["System Manager", "Accounts Manager", "Support Team"].some((r) => frappe.user.has_role(r))) {
                 frm.add_custom_button(__("Manager Approve Spend Override"), () => {
                     frappe.call({
                         method: "fleet_roadcall.spend_vetting.manager_approve_spend",
