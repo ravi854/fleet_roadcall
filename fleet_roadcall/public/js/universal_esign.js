@@ -139,3 +139,13 @@ frappe.ui.form.on("HD Ticket", {
         }, __("Roadside Dispatch"));
     }
 });
+
+frappe.ui.form.on("Vehicle Unit", {
+    refresh(frm) {
+        if (frm.is_new()) return;
+        frm.add_custom_button(__("Print Driver Cab Card (QR)"), () => {
+            const url = `/printview?doctype=${encodeURIComponent("Vehicle Unit")}&name=${encodeURIComponent(frm.doc.name)}&format=${encodeURIComponent("Driver Cab Card - Laminated QR")}&trigger_print=1`;
+            window.open(url, "_blank");
+        }, __("Actions"));
+    }
+});

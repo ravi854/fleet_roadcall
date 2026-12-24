@@ -163,6 +163,12 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+    const params = new URLSearchParams(window.location.search);
+    const preReg = (params.get("reg") || "").trim().toUpperCase();
+    if (preReg) {
+        if (document.getElementById("sos-reg")) document.getElementById("sos-reg").value = preReg;
+        if (document.getElementById("dv-reg")) document.getElementById("dv-reg").value = preReg;
+    }
 
     // Offline-First Sync Queue (localStorage) + Pre-Trip DVIR Handlers
     const QUEUE_KEY = "a1its_fleet_offline_queue_v1";

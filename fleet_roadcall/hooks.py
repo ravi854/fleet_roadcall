@@ -123,3 +123,10 @@ website_route_rules = [
 ]
 
 scheduler_events = {"daily": ["fleet_roadcall.managed_maintenance.send_daily_managed_maintenance_alerts"]}
+
+
+jinja = {
+    "methods": [
+        "fleet_roadcall.cab_card.get_cab_card_qr_svg",
+    ]
+}
