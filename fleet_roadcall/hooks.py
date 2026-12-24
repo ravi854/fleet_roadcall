@@ -1,7 +1,7 @@
 app_name = "fleet_roadcall"
 app_title = "Fleet Roadcall"
 app_publisher = "A1ITS"
-app_description = "Fellt Management"
+app_description = "Fleet Management, Managed Maintenance, Spend-Control & 24/7 Roadcall Dispatch for ERPNext v16"
 app_email = "info@a1its.net"
 app_license = "mit"
 

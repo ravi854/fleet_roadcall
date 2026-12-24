@@ -1,40 +1,26 @@
-### Fleet Roadcall
 
-Fellt Management
+Fleet, Managed Maintenance & 24/7 Roadcall (fleet_roadcall)
 
-### Installation
+Enterprise Fleet Management, Preventive Maintenance, VMRS Spend-Control & 24/7 Breakdown Dispatch for ERPNext v16.
+Built by A1ITS, fleet_roadcall unifies 24/7 roadside assistance, live GPS telematics, automated service intervals, and repair spend governance inside ERPNext v16.
 
-You can install this app using the [bench](https://github.com/frappe/bench) CLI:
+Key Features
 
-```bash
-cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch version-16
-bench install-app fleet_roadcall
-```
+• 24/7 Roadcall Command Center (/desk/roadcall-command): Real-time breakdown dispatch, FML vs. Standard vs. Ad-Hoc contract verification, depot distance/ETA calculation, and 1-click In-House Job Card or 3rd-Party Tow PO creation.
+• Zero-Login Driver SOS & Offline Pre-Trip DVIR App (/roadside-sos): Mobile-first SOS breakdown reporting with live phone GPS pins, 5-layer anti-spam security, and an offline-capable Daily Pre-Trip Walkaround (Fleet DVIR) that auto-raises defect tickets on safety failures.
+• Managed Maintenance & Automated Service Triggers: Tracks km and month intervals on Vehicle Unit, recalculating automatically from live GPS pings, fuel logs, and scheduled maintenance job cards, with a Managed Maintenance and Service Forecast report.
+• Configurable Spend-Control, VMRS & Warranty Vetting: Enforces configurable Rand auto-approve caps, VMRS labour/part rate benchmarks, OEM warranty/recall checks, repeat-part lookback alerts, and optional hard-block submission locks.
+• Approved Merchant Portal (/merchant-portal) & Digital E-Sign (/e-sign): Lets outside workshops submit VMRS quotes and upload worn-part photos online, and captures touch/mouse digital signatures across all fleet and workshop documents.
+• Universal GPS Hardware Webhook & Cost-Per-KM P&L: Ingests live coordinates, ignition, odometer, and fuel-drop alerts from Teltonika, Traccar, Webfleet, Cartrack, or MiX trackers, paired with AARTO fine tracking and Total Fleet Cost-Per-KM and Vehicle PnL reporting.
 
-### Contributing
+Installation (Frappe / ERPNext v16)
 
-This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
+bash
+bench get-app https://github.com --branch version-16
+bench --site your-site.local install-app fleet_roadcall
+bench --site your-site.local migrate
+Use code with caution.
 
-```bash
-cd apps/fleet_roadcall
-pre-commit install
-```
+License
 
-Pre-commit is configured to use the following tools for checking and formatting your code:
-
-- ruff
-- eslint
-- prettier
-- pyupgrade
-### CI
-
-This app can use GitHub Actions for CI. The following workflows are configured:
-
-- CI: Installs this app and runs unit tests on every push to `develop` branch.
-- Linters: Runs [Frappe Semgrep Rules](https://github.com/frappe/semgrep-rules) and [pip-audit](https://pypi.org/project/pip-audit/) on every pull request.
-
-
-### License
-
-mit
+MIT License — Copyright (c) 2026 A1ITS (Pty) Ltd
