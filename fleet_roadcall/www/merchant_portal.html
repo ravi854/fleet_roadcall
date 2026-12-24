@@ -3,7 +3,37 @@
 
 {% block page_content %}
 <div style="max-width:600px;margin:20px auto 40px auto;padding:0 14px;font-family:system-ui,-apple-system,sans-serif;">
-  {% if not valid %}
+  <!-- Invisible Bot Honeypot -->
+  <div style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" aria-hidden="true">
+    <input type="text" id="mp-hp" tabindex="-1" autocomplete="off">
+  </div>
+
+  {% if show_lookup %}
+    <div style="background:#0f172a;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0;">
+      <div style="font-size:11px;text-transform:uppercase;color:#38bdf8;font-weight:700;">Approved Merchant &amp; Workshop Portal</div>
+      <h3 style="margin:4px 0 0 0;font-size:19px;font-weight:800;color:#fff;">Open Assigned Roadside Job</h3>
+    </div>
+    <div style="background:#fff;border:1px solid #cbd5e1;border-top:none;padding:20px;border-radius:0 0 12px 12px;box-shadow:0 6px 20px rgba(15,23,42,0.08);">
+      {% if error_msg %}
+        <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:14px;">{{ error_msg }}</div>
+      {% endif %}
+      <div class="form-group">
+        <label style="font-weight:700;">Roadside Ticket Reference *</label>
+        <input type="text" id="lk-ticket" class="form-control" placeholder="e.g. 0002">
+      </div>
+      <div class="form-group">
+        <label style="font-weight:700;">Vehicle Registration Number *</label>
+        <input type="text" id="lk-reg" class="form-control" placeholder="e.g. AB23YCGP" style="text-transform:uppercase;">
+      </div>
+      <div class="form-group" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:10px 12px;">
+        <label style="font-weight:700;margin-bottom:4px;">Security Check: <span id="lk-ch-q" style="color:#0284c7;font-weight:900;">{{ challenge_question }}</span> *</label>
+        <input type="number" id="lk-ch-ans" class="form-control" placeholder="Enter the answer">
+        <input type="hidden" id="lk-ch-ts" value="{{ challenge_ts }}">
+        <input type="hidden" id="lk-ch-sig" value="{{ challenge_sig }}">
+      </div>
+      <button type="button" id="lk-submit" class="btn btn-primary" style="width:100%;height:46px;font-weight:800;font-size:15px;">Open Quote &amp; Photo Upload Form &rarr;</button>
+    </div>
+  {% elif not valid %}
     <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:22px;border-radius:12px;text-align:center;">
       <h3 style="margin-top:0;">Merchant Portal Access Denied</h3>
       <p style="margin-bottom:0;">{{ error_msg }}</p>
@@ -49,12 +79,18 @@
           </div>
         </div>
         <div class="form-group">
-          <label style="font-weight:700;">Upload Photo of Worn / Failed Part (Optional)</label>
+          <label style="font-weight:700;">Upload Photo of Worn / Failed Part (Max 6 MB, Optional)</label>
           <input type="file" id="mp-photo" accept="image/*" class="form-control">
         </div>
         <div class="form-group">
           <label style="font-weight:700;">Supplier Tax Invoice / Proforma Ref (Optional)</label>
           <input type="text" id="mp-inv" class="form-control" placeholder="e.g. INV-88412">
+        </div>
+        <div class="form-group" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:10px 12px;">
+          <label style="font-weight:700;margin-bottom:4px;">Security Check: <span id="mp-ch-q" style="color:#0284c7;font-weight:900;">{{ challenge_question }}</span> *</label>
+          <input type="number" id="mp-ch-ans" class="form-control" placeholder="Enter the answer">
+          <input type="hidden" id="mp-ch-ts" value="{{ challenge_ts }}">
+          <input type="hidden" id="mp-ch-sig" value="{{ challenge_sig }}">
         </div>
         <button type="button" id="mp-submit" class="btn btn-success" style="width:100%;height:48px;font-weight:800;font-size:15px;">Submit Digital Quote for Vetting</button>
       </div>
@@ -69,11 +105,73 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+    const refreshMpChallenge = () => {
+        frappe.call({
+            method: "fleet_roadcall.www.roadside_sos.get_sos_challenge",
+            callback(r) {
+                const c = r.message || {};
+                if (!c.question) return;
+                ["lk", "mp"].forEach((pfx) => {
+                    const qEl = document.getElementById(pfx + "-ch-q");
+                    if (qEl) {
+                        qEl.textContent = c.question;
+                        document.getElementById(pfx + "-ch-ts").value = c.ts;
+                        document.getElementById(pfx + "-ch-sig").value = c.sig;
+                        document.getElementById(pfx + "-ch-ans").value = "";
+                    }
+                });
+            }
+        });
+    };
+
+    document.getElementById("lk-submit")?.addEventListener("click", function () {
+        const ref = (document.getElementById("lk-ticket")?.value || "").trim();
+        const reg = (document.getElementById("lk-reg")?.value || "").trim();
+        const ans = (document.getElementById("lk-ch-ans")?.value || "").trim();
+        if (!ref || !reg) {
+            alert("Please enter both the Roadside Ticket Reference and Vehicle Registration Number.");
+            return;
+        }
+        if (!ans) {
+            alert("Please answer the Security Check math question.");
+            return;
+        }
+        const btn = this;
+        btn.disabled = true;
+        btn.textContent = "Verifying Ticket...";
+        frappe.call({
+            method: "fleet_roadcall.www.merchant_portal.lookup_merchant_ticket_link",
+            args: {
+                ticket_ref: ref,
+                vehicle_reg: reg,
+                honeypot: document.getElementById("mp-hp")?.value || "",
+                challenge_ans: ans,
+                challenge_ts: document.getElementById("lk-ch-ts")?.value || "",
+                challenge_sig: document.getElementById("lk-ch-sig")?.value || ""
+            },
+            callback(r) {
+                if (r.message && r.message.url) {
+                    window.location.href = r.message.url;
+                }
+            },
+            error() {
+                btn.disabled = false;
+                btn.textContent = "Open Quote & Photo Upload Form →";
+                refreshMpChallenge();
+            }
+        });
+    });
+
     document.getElementById("mp-submit")?.addEventListener("click", function () {
         const merchant = (document.getElementById("mp-merchant")?.value || "").trim();
         const desc = (document.getElementById("mp-desc")?.value || "").trim();
+        const ans = (document.getElementById("mp-ch-ans")?.value || "").trim();
         if (!merchant || !desc) {
             alert("Please enter your Workshop/Merchant Name and Repair Description.");
+            return;
+        }
+        if (!ans) {
+            alert("Please answer the Security Check math question.");
             return;
         }
         const btn = this;
@@ -94,7 +192,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     parts_amount: document.getElementById("mp-parts")?.value || 0,
                     vendor_invoice_no: document.getElementById("mp-inv")?.value || "",
                     photo_base64: photoB64 || "",
-                    photo_filename: photoName || "worn_part.jpg"
+                    photo_filename: photoName || "worn_part.jpg",
+                    honeypot: document.getElementById("mp-hp")?.value || "",
+                    challenge_ans: ans,
+                    challenge_ts: document.getElementById("mp-ch-ts")?.value || "",
+                    challenge_sig: document.getElementById("mp-ch-sig")?.value || ""
                 },
                 callback(r) {
                     const res = r.message || {};
@@ -107,6 +209,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 error() {
                     btn.disabled = false;
                     btn.textContent = "Submit Digital Quote for Vetting";
+                    refreshMpChallenge();
                 }
             });
         };
@@ -114,6 +217,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const fileInp = document.getElementById("mp-photo");
         if (fileInp && fileInp.files && fileInp.files[0]) {
             const f = fileInp.files[0];
+            if (f.size > 6 * 1024 * 1024) {
+                alert("Photo exceeds 6 MB maximum size.");
+                btn.disabled = false;
+                btn.textContent = "Submit Digital Quote for Vetting";
+                return;
+            }
             const reader = new FileReader();
             reader.onload = () => sendPayload(reader.result, f.name);
             reader.readAsDataURL(f);
