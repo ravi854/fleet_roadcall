@@ -3,7 +3,73 @@
 
 {% block page_content %}
 <div style="max-width:680px;margin:20px auto 40px auto;padding:0 14px;font-family:system-ui,-apple-system,sans-serif;">
-  {% if not valid %}
+    {% if show_lookup %}
+    <div style="background:#0f2428;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0;">
+      <div style="font-size:11px;text-transform:uppercase;color:#5eead4;font-weight:700;">Digital Signature &amp; Inspection Portal</div>
+      <h3 style="margin:4px 0 0 0;font-size:19px;font-weight:800;color:#fff;">Open Document for Digital Sign-Off</h3>
+    </div>
+    <div style="background:#fff;border:1px solid #cbd5e1;border-top:none;padding:20px;border-radius:0 0 12px 12px;box-shadow:0 6px 20px rgba(15,23,42,0.08);">
+      <div style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" aria-hidden="true"><input type="text" id="es-hp" tabindex="-1" autocomplete="off"></div>
+      <div class="form-group">
+        <label style="font-weight:700;">Document Type *</label>
+        <select id="es-lk-dt" class="form-control">
+          <option>Vehicle Check-In (Inspection_M)</option>
+          <option>Outgoing QC (Inspection_Out)</option>
+          <option>Workshop Job Card</option>
+          <option>Vehicle Deal Jacket</option>
+          <option>Fleet Contract</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label style="font-weight:700;">Document Reference Number *</label>
+        <input type="text" id="es-lk-dn" class="form-control" placeholder="e.g. INSP-M-00012 or JC-26-00017">
+      </div>
+      <div class="form-group" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:10px 12px;">
+        <label style="font-weight:700;margin-bottom:4px;">Security Check: <span style="color:#0f766e;font-weight:900;">{{ challenge_question }}</span> *</label>
+        <input type="number" id="es-lk-ans" class="form-control" placeholder="Enter the answer">
+        <input type="hidden" id="es-lk-ts" value="{{ challenge_ts }}">
+        <input type="hidden" id="es-lk-sig" value="{{ challenge_sig }}">
+      </div>
+      <button type="button" id="es-lk-btn" class="btn btn-primary" style="width:100%;height:46px;font-weight:800;font-size:15px;">Open Inspection &amp; Signature Pad &rarr;</button>
+    </div>
+    <script>
+    document.getElementById("es-lk-btn")?.addEventListener("click", function () {
+        const dt = document.getElementById("es-lk-dt")?.value || "";
+        const dn = (document.getElementById("es-lk-dn")?.value || "").trim();
+        const ans = (document.getElementById("es-lk-ans")?.value || "").trim();
+        if (!dn || !ans) { alert("Please enter the Document Reference and Security Check answer."); return; }
+        const btn = this; btn.disabled = true; btn.textContent = "Verifying Document...";
+        const body = new URLSearchParams({
+            doctype_label: dt,
+            doc_ref: dn,
+            honeypot: document.getElementById("es-hp")?.value || "",
+            challenge_ans: ans,
+            challenge_ts: document.getElementById("es-lk-ts")?.value || "",
+            challenge_sig: document.getElementById("es-lk-sig")?.value || ""
+        });
+        fetch("/api/method/fleet_roadcall.www.e_sign.lookup_esign_document?" + body.toString(), {
+            method: "GET",
+            headers: { "Accept": "application/json" }
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d && d.message && d.message.url) {
+                window.location.href = d.message.url;
+            } else {
+                let msg = "Document not found or Security Check incorrect.";
+                if (d && d._server_messages) {
+                    try { msg = JSON.parse(JSON.parse(d._server_messages)[0]).message || msg; } catch (e) {}
+                } else if (d && d.exception) {
+                    msg = d.exception;
+                }
+                alert(msg);
+                btn.disabled = false; btn.textContent = "Open Inspection & Signature Pad →";
+            }
+        })
+        .catch(() => { btn.disabled = false; btn.textContent = "Open Inspection & Signature Pad →"; });
+    });
+    </script>
+  {% elif not valid %}
     <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:22px;border-radius:12px;text-align:center;">
       <h3 style="margin-top:0;">Unable to Open Signing Link</h3>
       <p style="margin-bottom:0;">{{ error_msg }}</p>
@@ -32,6 +98,44 @@
           {% endfor %}
         </tbody>
       </table>
+
+      {% if before_photos or after_photos or before_notes or after_notes %}
+        <div style="background:#f8fafc;border:1.5px solid #0f766e;border-radius:10px;padding:12px;margin:14px 0;">
+          <div style="font-size:11.5px;font-weight:800;color:#0f2428;text-transform:uppercase;margin-bottom:8px;">Side-by-Side Evidence: Before Admission vs. After Repair</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div style="background:#fff;border:1px solid #fecaca;border-radius:8px;padding:8px;">
+              <div style="font-size:10.5px;font-weight:800;color:#991b1b;text-transform:uppercase;margin-bottom:6px;text-align:center;">Before Admission</div>
+              {% if before_notes %}<div style="font-size:11px;color:#7f1d1d;margin-bottom:6px;">{{ before_notes }}</div>{% endif %}
+              {% if before_photos %}
+                {% for p in before_photos %}
+                <a href="{{ p.url }}" target="_blank" style="display:block;border:1px solid #e2e8f0;border-radius:6px;padding:4px;margin-bottom:6px;text-decoration:none;text-align:center;">
+                  <img src="{{ p.url }}" style="width:100%;height:110px;object-fit:cover;border-radius:4px;">
+                  <div style="font-size:10px;font-weight:700;color:#475569;margin-top:3px;">{{ p.label }}</div>
+                </a>
+                {% endfor %}
+              {% else %}
+                <div style="font-size:11px;color:#64748b;text-align:center;padding:16px 0;">No check-in photos</div>
+              {% endif %}
+            </div>
+            <div style="background:#fff;border:1px solid #bbf7d0;border-radius:8px;padding:8px;">
+              <div style="font-size:10.5px;font-weight:800;color:#166534;text-transform:uppercase;margin-bottom:6px;text-align:center;">After Repair / QC</div>
+              {% if after_notes %}<div style="font-size:11px;color:#14532d;margin-bottom:6px;">{{ after_notes }}</div>{% endif %}
+              {% if after_photos %}
+                {% for p in after_photos %}
+                <a href="{{ p.url }}" target="_blank" style="display:block;border:1px solid #e2e8f0;border-radius:6px;padding:4px;margin-bottom:6px;text-decoration:none;text-align:center;">
+                  <img src="{{ p.url }}" style="width:100%;height:110px;object-fit:cover;border-radius:4px;">
+                  <div style="font-size:10px;font-weight:700;color:#475569;margin-top:3px;">{{ p.label }}</div>
+                </a>
+                {% endfor %}
+              {% else %}
+                <div style="font-size:11px;color:#64748b;text-align:center;padding:16px 0;">No outgoing QC photos</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
+
 
       <div id="es-signed-box" style="{% if not already_signed %}display:none;{% endif %}background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:16px;text-align:center;">
         <div style="font-size:13px;font-weight:800;color:#166534;">DIGITALLY SIGNED &amp; VERIFIED</div>
