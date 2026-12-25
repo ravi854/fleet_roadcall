@@ -83,6 +83,8 @@ def _get_doc_evidence_photos(doc):
         b_list = []
         b_note = getattr(insp_doc, "pre_existing_damage_notes", None) or ""
         for lbl, fn in [
+            ("AI Marked Damage #1", "ai_annotated_photo_1"),
+            ("AI Marked Damage #2", "ai_annotated_photo_2"),
             ("Before: Front / Bumper", "before_photo_front"),
             ("Before: Rear / Tailgate", "before_photo_rear"),
             ("Before: Left Side", "before_photo_left"),
